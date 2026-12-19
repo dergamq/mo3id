@@ -1,0 +1,105 @@
+name: بناء التطبيق ونشر التحديث
+
+# كل ما ترفع تعديل على المستودع: يُبنى التطبيق، ويُنشر تحديث البرنامج على GitHub Pages
+# فالهواتف اللي عليها التطبيق تنزّل التحديث تلقائياً بدون إعادة تثبيت.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: رقم الإصدار ورابط التحديثات
+        run: |
+          echo "${{ github.run_number }}" > app/src/main/assets/web-version.txt
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO="${{ github.event.repository.name }}"
+          if [ "$REPO" = "${OWNER}.github.io" ]; then BASE="https://${OWNER}.github.io"; else BASE="https://${OWNER}.github.io/${REPO}"; fi
+          echo "${BASE}/update/" > app/src/main/assets/update-url.txt
+          echo "BASE=${BASE}" >> "$GITHUB_ENV"
+
+      - name: مفتاح التوقيع من الأسرار
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/mo3id.keystore; fi
+          if [ ! -f app/mo3id.keystore ]; then echo "::error::ما لكيت مفتاح التوقيع. أضف السر KEYSTORE_B64 (شوف ملف اقرأني)."; exit 1; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: بناء التطبيق
+        run: gradle assembleRelease
+
+      - name: تجهيز ملفات التحديث
+        env:
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          mkdir -p site/update
+          cp app/src/main/assets/index.html site/update/index.html
+          cp app/build/outputs/apk/release/app-release.apk site/update/mo3id.apk
+          mkdir -p site/app
+          cp app/src/main/assets/index.html site/app/index.html
+          cp web/* site/app/
+          python3 - <<'PY'
+          import hashlib, json, os
+          html = open('site/update/index.html', 'rb').read()
+          notes = (os.environ.get('NOTES') or '').strip().splitlines()
+          info = {
+              'version': int(os.environ['GITHUB_RUN_NUMBER']),
+              'sha256': hashlib.sha256(html).hexdigest(),
+              'file': 'index.html',
+              'notes': notes[0][:200] if notes else '',
+              'apk_version': int(open('apk-version.txt').read().strip()),
+              'apk': 'mo3id.apk',
+          }
+          json.dump(info, open('site/update/version.json', 'w'), ensure_ascii=False)
+          base = os.environ['BASE']
+          open('site/index.html', 'w', encoding='utf-8').write(f"""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>مُعِدّ الدروس</title><body style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.8">
+          <h1>مُعِدّ الدروس</h1><p>برنامج المعلم: الخطط اليومية، الأسئلة والامتحانات، التصحيح بالكاميرا، ودرجات الطلاب. يعمل بدون إنترنت.</p>
+          <p><a href="app/" style="display:inline-block;background:#1f3d34;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-size:18px">افتح البرنامج (بدون تثبيت)</a></p>
+          <p style="color:#555">بعد ما ينفتح: من قائمة المتصفح ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». بالآيفون: زر المشاركة ← «إضافة إلى الشاشة الرئيسية». يشتغل بعدها بدون إنترنت ويحدّث نفسه.</p>
+          <p><a href="update/mo3id.apk" style="display:inline-block;background:#1f8f4e;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-size:18px">تنزيل تطبيق أندرويد (APK)</a></p>
+          <p>إصدار البرنامج: {info['version']} · إصدار التطبيق: {info['apk_version']}</p>
+          <p style="color:#666">بعد التثبيت، التطبيق يحدّث نفسه تلقائياً كلما فتحته وأكو إنترنت.</p></body></html>""")
+          print(json.dumps(info, ensure_ascii=False))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mo3id-apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

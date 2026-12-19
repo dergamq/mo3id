@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.mo3id.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.mo3id.app"
+        minSdk 24
+        targetSdk 34
+        // رقم نسخة التطبيق نفسه من ملف apk-version.txt (يُرفع فقط إذا تغيّر كود أندرويد، لا عند تحديث البرنامج)
+        def apkV = rootProject.file('apk-version.txt').exists() ? rootProject.file('apk-version.txt').text.trim().toInteger() : 1
+        versionCode apkV
+        versionName "1." + apkV
+    }
+
+    // مفتاح توقيع ثابت: كل نسخة تبنيها تحمل التوقيع نفسه، فيمكن تثبيت التحديث فوق القديم دون حذف البيانات
+    signingConfigs {
+        shared {
+            storeFile file('mo3id.keystore')
+            storePassword 'mo3id1234'
+            keyAlias 'mo3id'
+            keyPassword 'mo3id1234'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.shared
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
