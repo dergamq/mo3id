@@ -1593,30 +1593,38 @@ async function liveOpen(){
  <div class="glbar"><div class="glmsg">وجّه الكاميرا على شريط المعلم أعلى الورقة (المربعات السوداء الأربعة تبين بالشاشة)…</div><div class="glcnt"></div><div class="row" style="margin:0;gap:8px"><button class="go glclose" style="flex:2 1 auto">إنهاء التصحيح</button><button class="ghost glsnap" style="flex:1 1 auto">حفظ لقطة</button></div></div><div class="gllist"></div>`;
  document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('.glmsg'),cnt=ov.querySelector('.glcnt'),lst=ov.querySelector('.gllist');
  /* لقطة من الكاميرا: تنحفظ كصورة حتى تنرسل وتنفحص إذا الورقة ما انقرت */
+ let snap=null,holdTo=0;
+ /* لقطة: تنحفظ بعد ما تسد الكاميرا (نافذة الحفظ توقف الكاميرا إذا انفتحت وهي شغالة) */
  ov.querySelector('.glsnap').onclick=async()=>{try{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const d=new Date(),nm='لقطة تصحيح '+d.getHours()+'-'+String(d.getMinutes()).padStart(2,'0')+'-'+String(d.getSeconds()).padStart(2,'0')+'.jpg';
-  await E.saveBin(nm,b);const t=msg.textContent;msg.textContent='انحفظت اللقطة ✓ ('+nm+')';setTimeout(()=>{if(msg.textContent.startsWith('انحفظت اللقطة'))msg.textContent=t},2500)}catch(e){msg.textContent='ما گدرت أحفظ اللقطة.'}};
+  snap=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));holdTo=Date.now()+3000;msg.className='glmsg ok';msg.textContent='📷 أخذت لقطة ✓ تنحفظ لما تدوس «إنهاء التصحيح».'}catch(e){msg.textContent='ما گدرت آخذ لقطة.'}};
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
  catch(e){ov.remove();alertLive('ما گدرت أفتح الكاميرا (الإذن مرفوض أو الكاميرا مشغولة). استعمل زر «صوّر ورقة».');return}
  v.srcObject=stream;try{await v.play()}catch(e){}
- const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false,pend=null;const doneAt={},named={};
+ const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false,pend=null,waitNext=null;const doneAt={},named={};
  /* زر الرجوع بالتلفون يسد الكاميرا (مو يطلع من البرنامج) */
  let popped=false;const onPop=()=>{popped=true;if(LIVE)LIVE.close()};try{history.pushState({glive:1},'');addEventListener('popstate',onPop)}catch(e){}
- LIVE={close:()=>{if(stop)return;stop=true;removeEventListener('popstate',onPop);if(!popped)try{history.back()}catch(e){}stream.getTracks().forEach(t=>t.stop());ov.remove();LIVE=null;results()}};ov.querySelector('.glclose').onclick=LIVE.close;
+ LIVE={close:()=>{if(stop)return;stop=true;removeEventListener('popstate',onPop);try{stream.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove();LIVE=null;results();
+  if(snap){const d=new Date();setTimeout(()=>E.saveBin('لقطة تصحيح '+d.getHours()+'-'+String(d.getMinutes()).padStart(2,'0')+'.jpg',snap),300)}}};ov.querySelector('.glclose').onclick=LIVE.close;
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
   try{const k=Math.min(1,1100/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-   const res=PM()?await scanPaper(cv,R,{live:true,abort:()=>stop||paused,step:t=>{if(!stop){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
+   const res=PM()?await scanPaper(cv,R,{live:true,abort:()=>stop||paused,step:t=>{if(!stop&&!waitNext&&Date.now()>holdTo){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
    if(stop)return;if(res.stopped){busy=false;setTimeout(tick,150);return}
+   if(Date.now()<holdTo){busy=false;setTimeout(tick,250);return}
+   /* بعد ما تنحفظ ورقة: ننتظر الورقة الجاية (لازم الورقة المصححة تنشال أو تطلع ورقة طالب ثاني) */
+   if(waitNext){if(res.err&&!('other' in res)){if(++waitNext.gone>=2){waitNext=null;msg.className='glmsg';msg.textContent='حط الورقة الجاية قدام الكاميرا…'}}
+    else if(!res.err&&res.sid&&res.sid!==waitNext.sid){waitNext=null}
+    else{waitNext.gone=0;msg.className='glmsg ok';msg.textContent=`✓ انحفظت ${waitNext.name}. شيل الورقة وحط الورقة الجاية.`}
+    if(waitNext){busy=false;setTimeout(tick,250);return}}
    if(res.needPlan){msg.className='glmsg warn';msg.textContent='هاي الورقة من امتحان انمسح وما گدرت أعرف درجات أسئلته من الشريط. سد الكاميرا واستعمل «صوّر ورقة»، وراح يسألك عن درجات الأسئلة.'}
    if(res.switched){R=res.switched;G();msg.className='glmsg warn';msg.textContent='امتحان هاي الأوراق چان منمسح، رجّعته من الشريط. كمّل مرّر الأوراق.'}
    if(!res.err&&res.code===G().code){const sig=JSON.stringify([res.sid,res.pm||res.ans]),ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null,name=stu?stu.name:'ورقة بدون اسم';
     const miss=res.pm?Object.values(res.pm).filter(x=>x==null).length:0;
     if(miss){msg.className='glmsg warn';msg.textContent=`${name}: ما قريت درجة ${E.D(miss)} سؤال. ظلّل الدرجة كاملة وقرّب الورقة.`;last=null}
-    else if(last&&last.sig===sig){if(!doneAt[sig]){doneAt[sig]=Date.now();const r2=commit(res,stu);n++;const sc=score(R,r2);beep(true);
+    else if(last&&last.sig===sig){if(!doneAt[sig]){doneAt[sig]=Date.now();const r2=commit(res,stu);n++;const sc=score(R,r2);beep(true);waitNext={sid:res.sid,name,gone:0};
       msg.className='glmsg ok';msg.textContent=`✓ ${name}: ${E.D(r1(sc.tot))} من ${E.D(r1(sc.max))} · ${sc.grade}`;cnt.textContent=`صُحّحت ${E.D(n)} ورقة`;
       const it=document.createElement('div');it.textContent=msg.textContent;lst.prepend(it);
       if(!stu){const key=Object.keys(G().res).find(k=>G().res[k]===r2);paused=true;msg.className='glmsg warn';msg.textContent=`قريت الورقة: ${E.D(r1(sc.tot))} من ${E.D(r1(sc.max))}. اختار صاحبها:`;
-       const pk=whoPick(key,s2=>{paused=false;if(s2){named[sig]=s2.name;const t=`✓ ${s2.name}: ${E.D(r1(sc.tot))} من ${E.D(r1(sc.max))} · ${sc.grade}`;it.textContent=t;msg.className='glmsg ok';msg.textContent=t+'. مرّر الورقة الجاية.'}else{msg.className='glmsg';msg.textContent='انحفظت بدون اسم (تگدر تحدد صاحبها بعدين). مرّر الورقة الجاية.'}},true,res.hint);ov.querySelector('.glbar').after(pk)}}
+       const pk=whoPick(key,s2=>{paused=false;if(s2){named[sig]=s2.name;if(waitNext)waitNext.name=s2.name;const t=`✓ ${s2.name}: ${E.D(r1(sc.tot))} من ${E.D(r1(sc.max))} · ${sc.grade}`;it.textContent=t;msg.className='glmsg ok';msg.textContent=t+'. مرّر الورقة الجاية.'}else{msg.className='glmsg';msg.textContent='انحفظت بدون اسم (تگدر تحدد صاحبها بعدين). مرّر الورقة الجاية.'}},true,res.hint);ov.querySelector('.glbar').after(pk)}}
      else{msg.className='glmsg ok';msg.textContent=`محفوظة ✓ ${named[sig]||name}. مرّر الورقة الجاية.`}}
     else{last={sig,at:Date.now()};msg.className='glmsg';msg.textContent=`أقرأ ورقة ${name}… ثبّت الكاميرا لحظة`}}
    else if(!res.err&&res.code!==G().code){msg.className='glmsg warn';msg.textContent='هذه الورقة لامتحان آخر.'}
@@ -2141,7 +2149,7 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 22:22';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 22:37';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
