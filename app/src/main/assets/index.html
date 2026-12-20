@@ -133,7 +133,8 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.modes button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:14px 16px;border-radius:16px;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;min-height:76px;cursor:pointer}
 .modes button b{font-size:18px}.modes button small{font-size:13px;opacity:.75;font-weight:400}.modes button[aria-selected=true]{background:var(--yel);color:#1b2420;border-color:var(--yel)}
 @media (max-width:520px){.modes button{padding:10px 12px}.modes button b{font-size:16px}}
-#p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
+#p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gext{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:4px}.gext textarea,.gext input{width:100%;box-sizing:border-box}.gex.new{border-color:#1f8f4e;box-shadow:0 0 0 3px rgba(31,143,78,.2)}
+.gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
 @media print{.modes,.updtop,#p-grade{display:none!important}}
 .updtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 14px}.updtop button{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;margin:0}.updtop span{color:#ffe89a;font-size:14px}.updtop span.err{color:#ffb3a8}
 body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{margin-bottom:0}
@@ -162,6 +163,18 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <h2 style="font-size:22px;margin-bottom:6px">تصحيح الأوراق</h2>
   <p class="hint">اختار الامتحان اللي تريد تصححه. الامتحانات تطلع هنا بعد ما تسويها من «تحضير الدروس والأسئلة» ← «الأسئلة والأجوبة» ← ورقة امتحان بالدرجات.</p>
   <div id="gExams" class="gexams"></div>
+  <button class="ghost" id="gxOpen" style="margin-top:10px">+ إضافة امتحان من برة البرنامج (ملف أو كتابة)</button>
+  <div id="gExt" class="gext" hidden>
+   <h3 style="margin:0 0 4px">إضافة امتحان من برة البرنامج</h3>
+   <p class="hint" style="margin:0 0 8px">ارفع ملف الامتحان (PDF أو Word) والبرنامج يطلّع الأسئلة ودرجاتها. إذا الملف مطبوع من هذا البرنامج، يقرأ رمز الشريط هم، فالأوراق المطبوعة تنصحح بالكاميرا مباشرة. أو اكتب الدرجات بإيدك.</p>
+   <button class="go" id="gxFileB" type="button" style="margin:0 0 8px">ارفع ملف الامتحان</button><input type="file" id="gxFile" accept=".pdf,.docx,.txt" hidden>
+   <span id="gxSt" class="hint" style="display:block"></span>
+   <label for="gxTitle">عنوان الامتحان</label><input id="gxTitle" placeholder="مثلاً: امتحان الرياضيات — الوحدة الأولى">
+   <label for="gxMarks">درجة كل سؤال بالترتيب</label><input id="gxMarks" inputmode="numeric" placeholder="مثلاً: ١ ٢ ٥ ٢">
+   <label for="gxText">الأسئلة (اختياري، كل سؤال بسطر)</label><textarea id="gxText" rows="5" placeholder="السؤال الأول: …&#10;السؤال الثاني: …"></textarea>
+   <p id="gxInfo" class="hint" style="margin:6px 0"></p>
+   <div class="row" style="margin:0"><button class="go" id="gxSave" type="button" style="margin:0">أضف الامتحان</button><button class="ghost" id="gxCancel" type="button" style="margin:0">إلغاء</button></div>
+  </div>
   <h2 style="font-size:22px;margin:22px 0 6px">الطلاب والدرجات</h2>
   <p class="hint" style="margin-bottom:6px">قوائم الطلاب، إضافة الدرجات بإيدك، وتقارير أولياء الأمور.</p>
   <div id="stuBox"></div>
@@ -2027,7 +2040,56 @@ function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('a
 function exWhen(r){const t=parseInt(String(r.id||'').split('-').pop(),36);if(!t||t<1.6e12)return '';const d=new Date(t);return D(d.getDate())+'/'+D(d.getMonth()+1)+' '+D(d.getHours())+':'+D(String(d.getMinutes()).padStart(2,'0'))}
 function exLabel(r){const w=exWhen(r);return (r.title||'امتحان').replace(/\s*\(ورقة امتحان\)\s*$/,'')+(w?' — '+w:'')}
 function exams(){return st.arc.filter(x=>x.kind==='qs'&&(x.exam||x.paper)).sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
-function gradeHome(){
+/* امتحان من برة البرنامج: من ملف (PDF/Word) أو كتابة */
+const toEn=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const ORD='الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر';
+function markOf(l){const t=toEn(l);if(/درجة\s*واحدة/.test(t))return 1;if(/درجتان|درجتين/.test(t))return 2;const m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:درجات|درجة|د\b)/);return m?parseFloat(m[1].replace(',','.')):null}
+function parseExamText(text){const pages=String(text||'').split('\f').map(p=>p.split('\n').map(x=>x.trim()).filter(Boolean));
+ /* رمز الشريط: الرقم المشترك بكل صفحات الأوراق (الثاني رقم الطالب) */
+ const pairs=pages.map(L=>{const l=L.find(x=>/\d+\s*-\s*\d+/.test(toEn(x))&&/(للمعلم|ظ.?لل|الشريط)/.test(x))||L.find(x=>/^\s*[\d٠-٩]+\s*-\s*[\d٠-٩]+\s*$/.test(x));const m=l&&toEn(l).match(/(\d+)\s*-\s*(\d+)/);return m?[+m[1],+m[2]]:null}).filter(Boolean);
+ let code=0;if(pairs.length){const c=[pairs[0][0],pairs[0][1]].filter(n=>n>=1&&n<=4094&&pairs.every(p=>p.includes(n)));code=c.length===1?c[0]:c.length?(pairs.length>1&&pairs[0][0]!==pairs[1][0]?pairs[0][1]:Math.max(...c)):0}
+ const L=pages.find(p=>p.some(x=>new RegExp('السؤال\\s*('+ORD+')|^س\\s*[\\d٠-٩]+\\s*[:/]').test(x)))||pages[0]||[];
+ const isStrip=x=>/للمعلم فقط|[½⁄]|1\/2/.test(x);const tl=L.find(x=>!isStrip(x)&&/امتحان|اختبار|الامتحان/.test(x))||L.find(x=>!isStrip(x))||'';
+ const title=tl.replace(/النموذج\s*[()]\s*.\s*[()]/,'').replace(/\s+/g,' ').trim();
+ const qs=[];let cur=null;
+ for(const x of L){if(isStrip(x)){if(qs.length&&qs.every(q=>q.marks!=null||q.body.length))break;continue}
+  if(new RegExp('^(السؤال\\s*('+ORD+')|س\\s*[\\d٠-٩]+\\s*[:/])').test(x)){if(qs.length&&qs.some(q=>q.head===x))break;cur={head:x.replace(/\((?:[^)]*درج[^)]*)\)/,'').replace(/\)[^()]*درج[^()]*\(/,'').replace(/\s+:/g,':').replace(/\s+/g,' ').trim(),marks:markOf(x),body:[]};qs.push(cur)}
+  else if(cur&&!cur.marks&&markOf(x)&&x.length<20)cur.marks=markOf(x);else if(cur)cur.body.push(x)}
+ return {title,code,qs}}
+let EXT=null;
+function extInit(){const o=$('#gxOpen');if(!o||o.dataset.w)return;o.dataset.w=1;
+ o.onclick=()=>{$('#gExt').hidden=false;o.hidden=true;EXT=null;['#gxTitle','#gxMarks','#gxText'].forEach(k=>$(k).value='');$('#gxSt').textContent='';$('#gxInfo').textContent='';$('#gExt').scrollIntoView({behavior:'smooth'})};
+ $('#gxCancel').onclick=()=>{$('#gExt').hidden=true;o.hidden=false};
+ $('#gxFileB').onclick=()=>$('#gxFile').click();
+ $('#gxFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;setSt('#gxSt','أقرأ الملف…');
+  try{const nm=(f.name||'').toLowerCase();if(nm.endsWith('.pdf'))useLib('libPdf');if(nm.endsWith('.docx'))useLib('libMammoth');const r=await BOOKREAD.read(f,(p,k)=>setSt('#gxSt',`أقرأ الملف: صفحة ${D(p)} من ${D(k)}`));
+   if(r.scanned||!r.text){setSt('#gxSt','الملف مصوّر (صور مو نص)، فما گدرت أطلّع الأسئلة منه. اكتب درجة كل سؤال بإيدك تحت.','err');return}
+   const x=parseExamText(r.text);EXT=x;
+   if(x.title)$('#gxTitle').value=x.title;
+   if(x.qs.length){$('#gxMarks').value=x.qs.map(q=>q.marks!=null?D(q.marks):'؟').join(' ');$('#gxText').value=x.qs.map(q=>q.head).join('\n')}
+   const miss=x.qs.filter(q=>q.marks==null).length;
+   setSt('#gxSt',x.qs.length?`✓ لگيت ${D(x.qs.length)} أسئلة${miss?`، و${D(miss)} منها بدون درجة مكتوبة (اكتبها مكان ؟)`:''}${x.code?`، ورمز الشريط ${D(x.code)}: الأوراق المطبوعة تنصحح بالكاميرا مباشرة`:''}.`:'ما لگيت عناوين أسئلة بالملف. اكتب درجة كل سؤال بإيدك.',x.qs.length&&!miss?'ok':'err');extInfo()}catch(err){setSt('#gxSt','ما گدرت أقرأ الملف. اكتب الدرجات بإيدك.','err')}};
+ $('#gxMarks').oninput=extInfo;
+ $('#gxSave').onclick=async()=>{const t=toEn($('#gxMarks').value);if(/[؟?]/.test(t)){setSt('#gxInfo','اكتب درجة كل سؤال مكان علامة ؟','err');return}
+  const pl=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(!pl.length||pl.some(m=>!(m>0))){setSt('#gxInfo','اكتب درجة كل سؤال بالترتيب، مثلاً: ١ ٢ ٥ ٢','err');return}
+  if(pl.some(m=>m>10)){setSt('#gxInfo','درجة السؤال الوحدة لازم تكون ١٠ أو أقل حتى تنطبع دوائرها بالشريط. قسّم السؤال الكبير لفروع.','err');return}
+  const tot=pl.reduce((a,b)=>a+b,0),heads=$('#gxText').value.split('\n').map(x=>x.trim()).filter(Boolean),title=$('#gxTitle').value.trim()||'امتحان من برة البرنامج';
+  const used=new Set(st.arc.filter(x=>x.grading).map(x=>x.grading.code));let code=EXT&&EXT.code||0;
+  const same=code&&st.arc.find(x=>x.grading&&x.grading.code===code&&!x.restored);
+  if(same){setSt('#gxInfo',`هذا الامتحان موجود من قبل: «${exLabel(same)}». صححه من القائمة فوق.`,'err');return}
+  if(!code){do code=1+Math.floor(Math.random()*4094);while(used.has(code))}
+  const sections=pl.map((m,i)=>{const pq=EXT&&EXT.qs[i];return {type:'word',title:(heads[i]||(pq&&pq.head)||'').replace(new RegExp('^السؤال\\s*('+ORD+')\\s*:?\\s*'),''),marks:m,questions:pq&&pq.body.length?[{q:pq.body.join('\n').slice(0,600),options:[],answer:'',explain:'',lay:'word'}]:[]}});
+  const old=st.arc.find(x=>x.restored&&x.grading&&x.grading.code===code);
+  const ros=(st.arc.find(x=>x.kind==='roster')||{}).id||'';
+  const rec=old||{id:'off-qs-'+Date.now().toString(36),kind:'qs',created:Date.now()};
+  Object.assign(rec,{title,exam:true,paper:true,external:true,maxMark:tot,subj:st.subj,grade:st.grade,sem:semName(),semName:semName(),sections,updated:Date.now()});delete rec.restored;
+  rec.grading=Object.assign(rec.grading||{res:{}},{code,pmax:pl,scale:tot,mode:'paper',roster:(rec.grading&&rec.grading.roster)||ros});
+  if(!old)st.arc.push(rec);arcPut(rec);
+  $('#gExt').hidden=true;o.hidden=false;gradeHome();
+  setSt('#gxSt','');const it=document.querySelector(`#gExams [data-gx="${rec.id}"]`);if(it)it.closest('.gex').classList.add('new')}}
+function extInfo(){const pl=(toEn($('#gxMarks').value).match(/\d+(?:\.\d+)?/g)||[]).map(Number);$('#gxInfo').className='hint';
+ $('#gxInfo').textContent=pl.length?`${D(pl.length)} أسئلة، المجموع ${D(pl.reduce((a,b)=>a+b,0))}${EXT&&EXT.code?` · رمز الشريط ${D(EXT.code)}`:' · راح يطلعله شريط جديد تطبعه من «التفاصيل»'}`:''}
+function gradeHome(){extInit();
  /* امتحانات مسترجعة فارغة (انخلقت من قراءة غلط) تنمسح وحدها بعد ١٠ دقايق */
  st.arc.filter(x=>x.restored&&!Object.keys((x.grading&&x.grading.res)||{}).length&&Date.now()-(parseInt(String(x.id).split('-').pop(),36)||0)>6e5).forEach(x=>{st.arc=st.arc.filter(y=>y.id!==x.id);arcDel(x.id)});
  const L=exams();
