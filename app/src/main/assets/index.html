@@ -1308,17 +1308,18 @@ function stripHTML(r,code,sid){const SL=stripL(r),D=E.D;let h=`<div class="gstri
 /* عدد الأسئلة ودرجاتها من دوائر شريط المعلم (لورقة امتحانها انمسح) */
 /* تقويس الورقة (مو مسطحة): إزاحة على شكل قوس، صفر عند المربعات الكبيرة بالطرفين */
 const bowH=(h,a)=>a?((x,y)=>{const g=(x-3)*(177-x);return h(x+a.b*g,y+a.a*g)}):h;
-function bowFit(S,h,ink,paper,st=5e-5){const t=(ink+paper)/2,N=Math.round(8e-4/st);let best=null;
- for(let ia=-N;ia<=N;ia++)for(let ib=-N;ib<=N;ib++){const a=(ia||ib)?{a:ia*st,b:ib*st}:0;const H=bowH(h,a);let sc=0;const v=[];
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+async function bowFit(S,h,ink,paper,st=5e-5,ab){const t=(ink+paper)/2,N=Math.round(8e-4/st);let best=null;
+ for(let ia=-N;ia<=N;ia++){await yieldUI();if(ab&&ab())return null;for(let ib=-N;ib<=N;ib++){const a=(ia||ib)?{a:ia*st,b:ib*st}:0;const H=bowH(h,a);let sc=0;const v=[];
   for(let k=0;k<28;k++){const m=meanAt(S,H,13+k*5.5,3,1.1);sc+=Math.max(0,t-m);v.push(m<t?1:0)}
-  if(parseBits(v)&&(!best||sc>best.sc))best={sc,a,v}}
+  if(parseBits(v)&&(!best||sc>best.sc))best={sc,a,v}}}
  return best}
 /* عدد الأسئلة ودرجاتها من دوائر الشريط (لورقة امتحانها انمسح) */
-function planRows(S,h,rows,ink,paper,dbg){const con=Math.max(30,paper-ink),BP=4.8,BR=1.9;
+async function planRows(S,h,rows,ink,paper,dbg){const con=Math.max(30,paper-ink),BP=4.8,BR=1.9;
  const ring=(x,y)=>med([...Array(12)].map((_,t)=>{const an=t*Math.PI/6;return meanAt(S,h,x+BR*Math.cos(an),y+BR*Math.sin(an),.3)}));
  const isC=(x,y,bg)=>ring(x,y)<bg-.12*con||meanAt(S,h,x,y,1)<bg-.35*con;
  const plan=[];let gap=false;
- for(let i=0;i<rows*2;i++){const row=Math.floor(i/2),half=i%2,y=13+row*5.5,Rx=172-half*86,x0=Rx-11;
+ for(let i=0;i<rows*2;i++){await yieldUI();const row=Math.floor(i/2),half=i%2,y=13+row*5.5,Rx=172-half*86,x0=Rx-11;
   const q75=a=>{const z=[...a].sort((p,q)=>p-q);return z[Math.floor(z.length*.75)]};
   let bg=q75([...Array(6)].map((_,j)=>meanAt(S,h,x0-j*BP-BP/2,y,.35)).concat([meanAt(S,h,x0+3.2,y+2.6,.5),meanAt(S,h,x0,y-2.7,.5),meanAt(S,h,x0-BP,y-2.7,.5)]));
   /* نضبط مكان أول دائرتين بالسطر (الورقة ممكن مقوّسة أو مايلة) */
@@ -1344,15 +1345,15 @@ async function scanPaper(file,r,o={}){
   /* الورقة ممكن تكون مقوّسة (مو مسطحة): نجرب بدون تقويس وبعدين بتقويس محسوب من مربعات الرمز */
   let h=h0,p=rd(h0);
   if(want&&!(p&&p.code===want)&&cands.length<16)cands.push({ink,paper,pts,p,h0});if(p&&want&&p.code!==want&&!alt)alt=p;if(p&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
- if(!id&&cands.length){let bb=null;for(const c of cands){const bf=bowFit(S,c.h0,c.ink,c.paper,1e-4);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want&&(!bb||bf.sc>bb.sc))bb={sc:bf.sc,q,c}}
+ if(!id&&cands.length){const ab=o.abort;if(o.step)o.step('لگيت الشريط، أقرأه… ثبّت الورقة ثواني');let bb=null;for(const c of cands.slice(0,10)){if(ab&&ab())return {err:'',stopped:true};const bf=await bowFit(S,c.h0,c.ink,c.paper,1e-4,ab);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want){bb={sc:bf.sc,q,c};break}}
   if(bb){H=bowH(bb.c.h0,bb.c.bf.a);id=bb.q;id.ink=bb.c.ink;id.paper=bb.c.paper}}
  if(!id&&cands.length){
   /* الورقة مو من هذا الامتحان: نعرف ارتفاع شريطها من دوائره، ونقرأ رمزها بهذا الارتفاع */
-  let fx=null;
-  for(const c of cands.slice(0,6))for(const rows of (o.plan?[Math.ceil(o.plan.length/2)]:[1,2,3,4,5,6])){
+  let fx=null;if(o.step)o.step('هاي الورقة مو من هذا الامتحان، أدوّر على امتحانها… ثبّت الورقة');
+  for(const c of cands.slice(0,8))for(const rows of (o.plan?[Math.ceil(o.plan.length/2)]:[1,2,3,4,5,6])){
    const Hh=13+rows*5.5+3.5,h0=homog([[3,3],[177,3],[177,Hh-3],[3,Hh-3]],c.pts);if(!h0)continue;
-   const bf=bowFit(S,h0,c.ink,c.paper,1e-4);if(!bf||(fx&&bf.sc<=fx.sc))continue;const q=parseBits(bf.v);
-   if(!q||q.code===want||q.code<1||q.code>4094)continue;const plan=o.plan||planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper);if(o.log){const G=[];planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper,G);o.log.push([rows,q.code,Math.round(bf.sc),plan,c.ink,c.paper,bf.a,G.map(g=>g.slice(0,5))])}if(!plan)continue;fx={...q,plan,sc:bf.sc}}
+   if(o.abort&&o.abort())return {err:'',stopped:true};const bf=await bowFit(S,h0,c.ink,c.paper,1e-4,o.abort);if(!bf||(fx&&bf.sc<=fx.sc))continue;const q=parseBits(bf.v);
+   if(!q||q.code===want||q.code<1||q.code>4094)continue;const plan=o.plan||await planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper);if(o.log){const G=[];await planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper,G);o.log.push([rows,q.code,Math.round(bf.sc),plan,c.ink,c.paper,bf.a,G.map(g=>g.slice(0,5))])}if(!plan)continue;fx={...q,plan,sc:bf.sc}}
   if(!fx&&alt){const ox0=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===alt.code);if(ox0)fx={...alt,plan:null}}
   if(fx){const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===fx.code);
    if(ox)return {err:`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`,other:ox};
@@ -1579,10 +1580,13 @@ async function liveOpen(){
  catch(e){ov.remove();alertLive('ما گدرت أفتح الكاميرا (الإذن مرفوض أو الكاميرا مشغولة). استعمل زر «صوّر ورقة».');return}
  v.srcObject=stream;try{await v.play()}catch(e){}
  const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false,pend=null;const doneAt={},named={};
- LIVE={close:()=>{stop=true;stream.getTracks().forEach(t=>t.stop());ov.remove();LIVE=null;results()}};ov.querySelector('.glclose').onclick=LIVE.close;
+ /* زر الرجوع بالتلفون يسد الكاميرا (مو يطلع من البرنامج) */
+ let popped=false;const onPop=()=>{popped=true;if(LIVE)LIVE.close()};try{history.pushState({glive:1},'');addEventListener('popstate',onPop)}catch(e){}
+ LIVE={close:()=>{if(stop)return;stop=true;removeEventListener('popstate',onPop);if(!popped)try{history.back()}catch(e){}stream.getTracks().forEach(t=>t.stop());ov.remove();LIVE=null;results()}};ov.querySelector('.glclose').onclick=LIVE.close;
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
   try{const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-   const res=PM()?await scanPaper(cv,R,{confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<5000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
+   const res=PM()?await scanPaper(cv,R,{abort:()=>stop||paused,step:t=>{if(!stop){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
+   if(stop)return;if(res.stopped){busy=false;setTimeout(tick,150);return}
    if(res.needPlan){msg.className='glmsg warn';msg.textContent='هاي الورقة من امتحان انمسح وما گدرت أعرف درجات أسئلته من الشريط. سد الكاميرا واستعمل «صوّر ورقة»، وراح يسألك عن درجات الأسئلة.'}
    if(res.switched){R=res.switched;G();msg.className='glmsg warn';msg.textContent='امتحان هاي الأوراق چان منمسح، رجّعته من الشريط. كمّل مرّر الأوراق.'}
    if(!res.err&&res.code===G().code){const sig=JSON.stringify([res.sid,res.pm||res.ans]),ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null,name=stu?stu.name:'ورقة بدون اسم';
