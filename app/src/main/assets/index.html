@@ -134,7 +134,8 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 .modes button b{font-size:18px}.modes button small{font-size:13px;opacity:.75;font-weight:400}.modes button[aria-selected=true]{background:var(--yel);color:#1b2420;border-color:var(--yel)}
 @media (max-width:520px){.modes button{padding:10px 12px}.modes button b{font-size:16px}}
 #p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
-@media print{.modes,#p-grade{display:none!important}}
+@media print{.modes,.updtop,#p-grade{display:none!important}}
+.updtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 14px}.updtop button{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;margin:0}.updtop span{color:#ffe89a;font-size:14px}.updtop span.err{color:#ffb3a8}
 body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{margin-bottom:0}
 </style>
 </head>
@@ -145,6 +146,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <button role="tab" data-m="prep" aria-selected="true"><b>تحضير الدروس والأسئلة</b><small>الكتاب، الخطة، الأسئلة، الامتحانات</small></button>
   <button role="tab" data-m="grade" aria-selected="false"><b>تصحيح الأوراق والدرجات</b><small>التصحيح بالكاميرا، إضافة الدرجات، الطلاب</small></button>
  </nav>
+ <div class="updtop"><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span></div>
   <h1>مُعِدّ <span>الدروس</span> والأسئلة <span class="badge0">نسخة المدرسة – بدون إنترنت</span></h1>
   <p>خطط محاضرات وأسئلة بأجوبتها من كتاب مادتك، وتصحيح أوراق الطلاب بالكاميرا. كله داخل الجهاز بدون إنترنت.</p>
   <div class="set">
@@ -1350,11 +1352,12 @@ async function scanPaper(file,r,o={}){
   for(const c of cands.slice(0,6))for(const rows of (o.plan?[Math.ceil(o.plan.length/2)]:[1,2,3,4,5,6])){
    const Hh=13+rows*5.5+3.5,h0=homog([[3,3],[177,3],[177,Hh-3],[3,Hh-3]],c.pts);if(!h0)continue;
    const bf=bowFit(S,h0,c.ink,c.paper,1e-4);if(!bf||(fx&&bf.sc<=fx.sc))continue;const q=parseBits(bf.v);
-   if(!q||q.code===want)continue;const plan=o.plan||planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper);if(o.log){const G=[];planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper,G);o.log.push([rows,q.code,Math.round(bf.sc),plan,c.ink,c.paper,bf.a,G.map(g=>g.slice(0,5))])}if(!plan)continue;fx={...q,plan,sc:bf.sc}}
+   if(!q||q.code===want||q.code<1||q.code>4094)continue;const plan=o.plan||planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper);if(o.log){const G=[];planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper,G);o.log.push([rows,q.code,Math.round(bf.sc),plan,c.ink,c.paper,bf.a,G.map(g=>g.slice(0,5))])}if(!plan)continue;fx={...q,plan,sc:bf.sc}}
   if(!fx&&alt){const ox0=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===alt.code);if(ox0)fx={...alt,plan:null}}
   if(fx){const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===fx.code);
    if(ox)return {err:`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`,other:ox};
    /* امتحانها انمسح من البرنامج: نرجّعه بعدد الأسئلة ودرجاتها المقروءة من الشريط */
+   if(o.confirm&&!o.confirm(fx))return {err:'لگيت ورقة من امتحان منمسح، أتأكد منها… خلّها ثابتة.',other:null,wait:true};
    const rx=restoreExam(fx.code,fx.plan,r);const res=await scanPaper(file,rx);if(!res.err)res.switched=rx;return res}
   if(alt)return {err:'هاي الورقة من امتحان انمسح من البرنامج، وما گدرت أعرف عدد أسئلته ودرجاتها من الشريط.',other:null,needPlan:alt.code,cands}}
  if(!id)return {err:'وجدت الشريط لكن لم أقرأ رمز الطالب، أو الورقة من امتحان آخر. صوّر من فوق وبإضاءة جيدة.'};
@@ -1575,11 +1578,11 @@ async function liveOpen(){
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
  catch(e){ov.remove();alertLive('ما گدرت أفتح الكاميرا (الإذن مرفوض أو الكاميرا مشغولة). استعمل زر «صوّر ورقة».');return}
  v.srcObject=stream;try{await v.play()}catch(e){}
- const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false;const doneAt={},named={};
+ const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false,pend=null;const doneAt={},named={};
  LIVE={close:()=>{stop=true;stream.getTracks().forEach(t=>t.stop());ov.remove();LIVE=null;results()}};ov.querySelector('.glclose').onclick=LIVE.close;
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
   try{const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-   const res=PM()?await scanPaper(cv,R):await scanFile(cv,R);
+   const res=PM()?await scanPaper(cv,R,{confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<5000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
    if(res.needPlan){msg.className='glmsg warn';msg.textContent='هاي الورقة من امتحان انمسح وما گدرت أعرف درجات أسئلته من الشريط. سد الكاميرا واستعمل «صوّر ورقة»، وراح يسألك عن درجات الأسئلة.'}
    if(res.switched){R=res.switched;G();msg.className='glmsg warn';msg.textContent='امتحان هاي الأوراق چان منمسح، رجّعته من الشريط. كمّل مرّر الأوراق.'}
    if(!res.err&&res.code===G().code){const sig=JSON.stringify([res.sid,res.pm||res.ans]),ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null,name=stu?stu.name:'ورقة بدون اسم';
@@ -2020,19 +2023,23 @@ function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('a
 function exWhen(r){const t=parseInt(String(r.id||'').split('-').pop(),36);if(!t||t<1.6e12)return '';const d=new Date(t);return D(d.getDate())+'/'+D(d.getMonth()+1)+' '+D(d.getHours())+':'+D(String(d.getMinutes()).padStart(2,'0'))}
 function exLabel(r){const w=exWhen(r);return (r.title||'امتحان').replace(/\s*\(ورقة امتحان\)\s*$/,'')+(w?' — '+w:'')}
 function exams(){return st.arc.filter(x=>x.kind==='qs'&&(x.exam||x.paper)).sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
-function gradeHome(){const L=exams();
+function gradeHome(){
+ /* امتحانات مسترجعة فارغة (انخلقت من قراءة غلط) تنمسح وحدها بعد ١٠ دقايق */
+ st.arc.filter(x=>x.restored&&!Object.keys((x.grading&&x.grading.res)||{}).length&&Date.now()-(parseInt(String(x.id).split('-').pop(),36)||0)>6e5).forEach(x=>{st.arc=st.arc.filter(y=>y.id!==x.id);arcDel(x.id)});
+ const L=exams();
  const top=L.length?`<div class="glivebox"><label for="gExSel" class="hint" style="margin:0">الامتحان</label><select id="gExSel">${L.map(r=>`<option value="${esc(r.id)}">${esc(exLabel(r))}</option>`).join('')}</select><button class="go" id="gCamGo">صحّح بالكاميرا مباشرة</button><p class="hint" style="margin:0">تفتح الكاميرا فوراً: مرّر الأوراق قدامها وحدة وحدة، والبرنامج يقرأ شريط المعلم ويحسب الدرجة ويحفظها.</p></div>`:'';
- $('#gExams').innerHTML=top+(L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(exLabel(r))}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><div class="gexb"><button class="go" data-gc="${esc(r.id)}">كاميرا</button><button class="ghost" data-gx="${esc(r.id)}">التفاصيل</button></div></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>');
+ $('#gExams').innerHTML=top+(L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(exLabel(r))}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><div class="gexb"><button class="go" data-gc="${esc(r.id)}">كاميرا</button><button class="ghost" data-gx="${esc(r.id)}">التفاصيل</button>${r.restored?`<button class="ghost" data-gd="${esc(r.id)}" title="حذف">حذف</button>`:''}</div></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>');
  if(!L.length){$('#gExams').insertAdjacentHTML('beforeend','<button class="go" id="gNewEx" style="justify-self:start">سوّ ورقة امتحان جديدة</button>');
   $('#gNewEx').onclick=()=>{setMode('prep');$('.tabs [data-t=qs]').click();const m=$('#qMode');if(m){m.value='exam';m.dispatchEvent(new Event('change'))}$('#p-qs').scrollIntoView({behavior:'smooth'})}}
  const cam=id=>{const r=findA(id);if(r)GRADE.live(r)};
  if($('#gCamGo'))$('#gCamGo').onclick=()=>cam($('#gExSel').value);
  $$('#gExams [data-gc]').forEach(b=>b.onclick=()=>cam(b.dataset.gc));
+ $$('#gExams [data-gd]').forEach(b=>b.onclick=async()=>{const r=findA(b.dataset.gd);if(!r)return;const n=Object.keys((r.grading&&r.grading.res)||{}).length;if(await GRADE.ask(`أحذف «${exLabel(r)}»${n?' ودرجاته ('+D(n)+' ورقة)':''}؟`,'احذف')){st.arc=st.arc.filter(y=>y.id!==r.id);arcDel(r.id);gradeHome()}});
  $$('#gExams [data-gx]').forEach(b=>b.onclick=()=>{const r=findA(b.dataset.gx);if(r){GRADE.open(r);$('#out').scrollIntoView({behavior:'smooth'})}});
  GRADE.studentsTab($('#stuBox'))}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 function goStudents(id){if(id)GRADE.setRoster(id);setMode('grade');$('#stuBox').scrollIntoView({behavior:'smooth'})}
-const setSt=(s,m,c='')=>{$(s).className='hint '+c;$(s).textContent=m};
+const setSt=(s,m,c='')=>{$(s).className='hint '+c;$(s).textContent=m;if(s==='#updSt'){const t=$('#updTopSt');if(t){t.className=c;t.textContent=m}}};
 function alertOut(m){const p=document.createElement('p');p.className='hint err';p.textContent=m;$('#out').prepend(p)}
 let CUR=null,VIEW='day';
 function clearOut(){CUR=null;$('#out').classList.remove('fold','sheetsview');$$('#mList input').forEach(i=>i.checked=false);$('#out').innerHTML='<div class="empty">النتيجة تظهر هنا، وكل ما تولّده ينحفظ تلقائياً في الأرشيف. تقدر تعدّل أي نص بالضغط عليه قبل الطباعة.</div>'}
@@ -2060,7 +2067,16 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(window.AndroidBridge&&AndroidBridge.autoBackup){el.className='hint ok';el.textContent=t?`النسخة الاحتياطية التلقائية محدّثة (${days?'قبل '+D(days)+' يوم':'اليوم'}) بمجلد التنزيلات/Mo3id.`:'النسخة الاحتياطية التلقائية تنحفظ بمجلد التنزيلات/Mo3id بعد أي تعديل.';return}
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
-function updInit(){const AB=window.AndroidBridge;if(!AB||!AB.appInfo)return;let i={};try{i=JSON.parse(AB.appInfo())}catch(e){}
+/* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
+function updTopInit(){const b=$('#updTop');if(!b)return;b.onclick=async()=>{const AB=window.AndroidBridge;
+ if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
+ const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
+ if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
+ try{let v='';try{const r=await fetch(new URL('../update/version.json',location.href).href,{cache:'no-store'});if(r.ok){const j=await r.json();v=j.version}}catch(e){}
+  const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});
+  await fetch(location.href.split('#')[0],{cache:'reload'}).catch(()=>{});
+  t.className='ok';t.textContent=(v?'آخر إصدار '+D(v)+'. ':'')+'أحدّث الصفحة…';setTimeout(()=>location.reload(),700)}catch(e){t.className='err';t.textContent='ما گدرت أتحقق، تأكد من الإنترنت.'}}}
+function updInit(){updTopInit();const AB=window.AndroidBridge;if(!AB||!AB.appInfo)return;let i={};try{i=JSON.parse(AB.appInfo())}catch(e){}
  $('#updBox').hidden=false;$('#updVer').textContent=`إصدار البرنامج: ${D(i.web||0)} · إصدار التطبيق: ${D(i.apk||0)}`;$('#updUrl').value=i.url||'';
  $('#updB').onclick=()=>{setSt('#updSt','أتحقق…');AB.checkUpdate()};
  /* نتحقق بصمت كل ما يرجع المعلم للبرنامج (مرة كل ١٥ دقيقة) */
