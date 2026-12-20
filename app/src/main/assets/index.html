@@ -1933,7 +1933,9 @@ function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('a
  if(!keep)clearOut();if(m==='grade'){$('#out').innerHTML='';gradeHome()}}
 function exams(){return st.arc.filter(x=>x.kind==='qs'&&(x.exam||x.paper)).sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
 function gradeHome(){const L=exams();
- $('#gExams').innerHTML=L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(r.title||'امتحان')}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><button class="go" data-gx="${esc(r.id)}">صحّح</button></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. سوّ ورقة امتحان من «تحضير الدروس والأسئلة» وترجع تلگاها هنا.</p>';
+ $('#gExams').innerHTML=L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(r.title||'امتحان')}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><button class="go" data-gx="${esc(r.id)}">صحّح</button></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>';
+ $('#gExams').insertAdjacentHTML('beforeend','<button class="go" id="gNewEx" style="justify-self:start">سوّ ورقة امتحان جديدة</button>');
+ $('#gNewEx').onclick=()=>{setMode('prep');$('.tabs [data-t=qs]').click();const m=$('#qMode');if(m){m.value='exam';m.dispatchEvent(new Event('change'))}$('#p-qs').scrollIntoView({behavior:'smooth'})};
  $$('#gExams [data-gx]').forEach(b=>b.onclick=()=>{const r=findA(b.dataset.gx);if(r){GRADE.open(r);$('#out').scrollIntoView({behavior:'smooth'})}});
  GRADE.studentsTab($('#stuBox'))}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));

@@ -1,31 +1,35 @@
-/* مُعِدّ الدروس: يخلي البرنامج يشتغل بدون إنترنت بعد أول فتح، ويحدّثه بهدوء بالخلفية */
-const CACHE = 'mo3id-web';
+/* مُعِدّ الدروس: يخلي البرنامج يشتغل بدون إنترنت بعد أول فتح، ويجيب النسخة الجديدة كل ما يكون أكو إنترنت */
+const CACHE = 'mo3id-web-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+));
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  const key = req.mode === 'navigate' ? './index.html' : req;
+  const nav = req.mode === 'navigate';
+  const key = nav ? './index.html' : req;
+  // صفحة البرنامج: من الإنترنت أولاً (حتى التحديث يوصل فوراً)، وإذا ماكو إنترنت من النسخة المحفوظة
+  // ملاحظة: طلب التنقّل ما ينعاد بخيارات، فنجيب الصفحة بعنوانها
+  const get = () => fetch(nav ? new URL('./index.html', self.registration.scope).href : req.url, { cache: 'no-cache' });
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(key, { ignoreSearch: true });
-    // من النسخة المحفوظة فوراً، وبنفس الوقت نجيب الجديدة للمرة الجاية
-    const fresh = fetch(req, { cache: 'no-cache' }).then(async res => {
-      if (res.ok) {
-        const old = hit ? hit.headers.get('etag') || hit.headers.get('last-modified') : null;
-        const neu = res.headers.get('etag') || res.headers.get('last-modified');
-        await c.put(key, res.clone());
-        if (hit && req.mode === 'navigate' && old && neu && old !== neu) {
-          (await self.clients.matchAll()).forEach(cl => cl.postMessage({ type: 'mo3id-updated' }));
-        }
-      }
-      return res;
-    }).catch(() => hit);
+    if (nav) {
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+        const res = await fetch(new URL('./index.html', self.registration.scope).href, { cache: 'no-cache', signal: ctl.signal });
+        clearTimeout(t);
+        if (res.ok) { await c.put(key, res.clone()); return res; }
+      } catch (_) {}
+      return hit || get();
+    }
+    const fresh = get().then(async res => { if (res.ok) await c.put(key, res.clone()); return res; }).catch(() => hit);
     return hit || fresh;
   }));
 });
