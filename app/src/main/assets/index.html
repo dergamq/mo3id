@@ -1319,7 +1319,7 @@ function planFromStrip(S,alt){const con=Math.max(30,alt.paper-alt.ink),BP=4.8,BR
 function restoreExam(code,plan,like){const sum=plan.reduce((a,b)=>a+b,0),ex=(E.items()||[]).find(x=>x.grading&&x.grading.code===code);if(ex)return ex;
  const it={id:'off-qs-'+Date.now().toString(36),kind:'qs',exam:true,paper:true,restored:true,subj:like.subj||(E.subj&&E.subj())||'',grade:like.grade,sem:like.sem,semName:like.semName,
   title:'امتحان مسترجع من الأوراق (رمز '+E.D(code)+')',maxMark:sum,sections:plan.map((m,i)=>({title:'السؤال '+E.D(i+1),marks:m,questions:[]})),
-  grading:{code,pmax:plan,scale:sum,mode:'paper',roster:(like.grading&&like.grading.roster)||'',res:{}}};
+  grading:{code,pmax:plan,scale:sum,mode:'paper',roster:(like.grading&&like.grading.roster)||((E.rosters()||[])[0]||{}).id||'',res:{}}};
  E.save(it);return it}
 async function scanPaper(file,r){
  const S=await loadGray(file),SL=stripL(r),MS=findMarkers(S.G,S.w,S.h,{maxF:.3,minA:.012,ar:2.4,rad:Math.max(S.w,S.h)/12});
@@ -1332,7 +1332,7 @@ async function scanPaper(file,r){
   if(ox)return {err:`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`,other:ox};
   /* امتحانها انمسح من البرنامج: نعرف عدد الأسئلة ودرجة كل سؤال من دوائر الشريط نفسه، ونرجّع الامتحان */
   const plan=planFromStrip(S,alt);
-  if(!plan)return {err:'هاي الورقة من امتحان انمسح من البرنامج، وما گدرت أعرف أسئلته من الشريط. صوّر الشريط كامل وواضح ومن فوق.',other:null};
+  if(!plan)return {err:'هاي الورقة من امتحان انمسح من البرنامج، وما گدرت أعرف عدد أسئلته ودرجاتها من الشريط.',other:null,needPlan:alt.code};
   const rx=restoreExam(alt.code,plan,r);const res=await scanPaper(file,rx);if(!res.err)res.switched=rx;return res}
  if(!id)return {err:'وجدت الشريط لكن لم أقرأ رمز الطالب، أو الورقة من امتحان آخر. صوّر من فوق وبإضاءة جيدة.'};
  const con=Math.max(30,id.paper-id.ink),pm={},amb=[],picks=[];
@@ -1557,6 +1557,7 @@ async function liveOpen(){
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
   try{const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
    const res=PM()?await scanPaper(cv,R):await scanFile(cv,R);
+   if(res.needPlan){msg.className='glmsg warn';msg.textContent='هاي الورقة من امتحان انمسح وما گدرت أعرف درجات أسئلته من الشريط. سد الكاميرا واستعمل «صوّر ورقة»، وراح يسألك عن درجات الأسئلة.'}
    if(res.switched){R=res.switched;G();msg.className='glmsg warn';msg.textContent='امتحان هاي الأوراق چان منمسح، رجّعته من الشريط. كمّل مرّر الأوراق.'}
    if(!res.err&&res.code===G().code){const sig=JSON.stringify([res.sid,res.pm||res.ans]),ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null,name=stu?stu.name:'ورقة بدون اسم';
     const miss=res.pm?Object.values(res.pm).filter(x=>x==null).length:0;
@@ -1569,7 +1570,7 @@ async function liveOpen(){
      else{msg.className='glmsg ok';msg.textContent=`محفوظة ✓ ${named[sig]||name}. مرّر الورقة الجاية.`}}
     else{last={sig,at:Date.now()};msg.className='glmsg';msg.textContent=`أقرأ ورقة ${name}… ثبّت الكاميرا لحظة`}}
    else if(!res.err&&res.code!==G().code){msg.className='glmsg warn';msg.textContent='هذه الورقة لامتحان آخر.'}
-   else if(res.err&&'other' in res){if(res.other){R=res.other;G();msg.className='glmsg warn';msg.textContent=`هاي الورقة من امتحان «${E.exLabel?E.exLabel(res.other):(res.other.title||'امتحان')}». بدّلت له، مرّرها مرة ثانية.`;last=null}else{msg.className='glmsg warn';msg.textContent=res.err}}
+   else if(res.err&&'other' in res&&!res.needPlan){if(res.other){R=res.other;G();msg.className='glmsg warn';msg.textContent=`هاي الورقة من امتحان «${E.exLabel?E.exLabel(res.other):(res.other.title||'امتحان')}». بدّلت له، مرّرها مرة ثانية.`;last=null}else{msg.className='glmsg warn';msg.textContent=res.err}}
    else if(res.err&&!('other' in res)){for(const k in doneAt)if(k.startsWith('[0,')&&Date.now()-doneAt[k]>1500){delete doneAt[k];delete named[k]}if(last&&Date.now()-last.at>2500){last=null;msg.className='glmsg';msg.textContent='وجّه الكاميرا على شريط المعلم أعلى الورقة…'}}
    else if(last&&Date.now()-last.at>2500){last=null;msg.className='glmsg';msg.textContent='وجّه الكاميرا على شريط المعلم أعلى الورقة…'}
   }catch(e){}
@@ -1843,6 +1844,10 @@ async function scanOne(file){
  let res;try{res=PM()?await scanPaper(file,R):await scanFile(file,R)}catch(e){res={err:'تعذّرت قراءة الصورة.'}}
  if(res&&res.err&&res.other&&PM()){const o=res.other;try{res=await scanPaper(file,o)}catch(e){res={err:'تعذّرت قراءة الصورة.'}}if(!res.err)res.switched=o}
  if(res&&res.switched){R=res.switched;G()}
+ if(res.err&&res.needPlan){const code=res.needPlan;card.innerHTML=`<div style="flex:1 1 100%"><b class="err">${E.esc(res.err)}</b><p class="hint" style="margin:6px 0">اكتب درجة كل سؤال بالترتيب مثل ما مطبوعة بالورقة (مثلاً: ١ ٢ ٥ ٢)، وأرجّع الامتحان وأصحّح الورقة:</p><div class="row" style="margin:0"><input class="gpl" inputmode="numeric" placeholder="١ ٢ ٥ ٢" style="flex:1 1 140px"><button class="go gplB" style="margin:0">رجّع الامتحان وصحّح</button></div><span class="gplE hint err"></span></div>`;
+  card.querySelector('.gplB').onclick=async()=>{const t=card.querySelector('.gpl').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),pl=(t.match(/\d+(\.\d+)?/g)||[]).map(Number);
+   if(!pl.length||pl.some(x=>!(x>0))){card.querySelector('.gplE').textContent='اكتب الدرجات أرقام، بينها فراغ.';return}
+   R=restoreExam(code,pl,R);G();card.remove();await scanOne(file)};return}
  if(res.err){card.innerHTML=`<b class="err">${E.esc(res.err)}</b><span class="hint">${E.esc(file.name||'')}</span>`;return}
  if(res.code!==G().code){card.innerHTML=`<b class="err">هذه الورقة لامتحان آخر (رمز ${E.D(res.code)})، وهذا الامتحان رمزه ${E.D(G().code)}.</b>`;return}
  const ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null;
