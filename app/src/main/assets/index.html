@@ -1304,36 +1304,59 @@ function stripHTML(r,code,sid){const SL=stripL(r),D=E.D;let h=`<div class="gstri
   q.g.forEach(g=>g.vals.forEach((v,k)=>{const cx=g.x0-k*SL.BP;h+=tx(cx-SL.BR,q.y-SL.BR,2*SL.BR,2*SL.BR,g.half?'½':D(v*g.mult),`border:0.3mm solid #000;border-radius:50%;text-align:center;font-size:${g.mult===10&&v?5:6}pt;color:#999;line-height:${2*SL.BR}mm`)}))});
  return h+'</div>'}
 /* عدد الأسئلة ودرجاتها من دوائر شريط المعلم (لورقة امتحانها انمسح) */
-function planFromStrip(S,alt){const con=Math.max(30,alt.paper-alt.ink),BP=4.8,BR=1.9;let best=null;
- for(let rows=1;rows<=8;rows++){const Hh=13+rows*5.5+3.5,C=[[3,3],[177,3],[177,Hh-3],[3,Hh-3]],h=homog(C,alt.pts);if(!h)continue;
-  const ring=(x,y)=>{let a=0;for(let t=0;t<12;t++){const an=t*Math.PI/6;a+=meanAt(S,h,x+BR*Math.cos(an),y+BR*Math.sin(an),.3)}return a/12};
-  const isC=(x,y,bg)=>ring(x,y)<bg-.12*con||meanAt(S,h,x,y,1)<bg-.35*con;
-  const plan=[];let ok=true,gap=false;
-  for(let i=0;i<rows*2;i++){const row=Math.floor(i/2),half=i%2,y=13+row*5.5,Rx=172-half*86,x0=Rx-11;
-   const bg=med([...Array(6)].map((_,j)=>meanAt(S,h,x0-j*BP-BP/2,y,.35)).concat([meanAt(S,h,x0+3.2,y+2.6,.5)]));
-   let n=0;while(n<11&&isC(x0-n*BP,y,bg))n++;
-   if(!n){gap=true;continue}if(gap){ok=false;break}plan.push(n-1)}
-  if(!ok||!plan.length||plan.length<=2*(rows-1)||plan.some(m=>m<1))continue;
-  const sum=plan.reduce((a,b)=>a+b,0);if([10,20,30,40,50,100].includes(sum)){best=plan;break}}
+/* تقويس الورقة (مو مسطحة): إزاحة على شكل قوس، صفر عند المربعات الكبيرة بالطرفين */
+const bowH=(h,a)=>a?((x,y)=>{const g=(x-3)*(177-x);return h(x+a.b*g,y+a.a*g)}):h;
+function bowFit(S,h,ink,paper,st=5e-5){const t=(ink+paper)/2,N=Math.round(8e-4/st);let best=null;
+ for(let ia=-N;ia<=N;ia++)for(let ib=-N;ib<=N;ib++){const a=(ia||ib)?{a:ia*st,b:ib*st}:0;const H=bowH(h,a);let sc=0;const v=[];
+  for(let k=0;k<28;k++){const m=meanAt(S,H,13+k*5.5,3,1.1);sc+=Math.max(0,t-m);v.push(m<t?1:0)}
+  if(parseBits(v)&&(!best||sc>best.sc))best={sc,a,v}}
  return best}
+/* عدد الأسئلة ودرجاتها من دوائر الشريط (لورقة امتحانها انمسح) */
+function planRows(S,h,rows,ink,paper,dbg){const con=Math.max(30,paper-ink),BP=4.8,BR=1.9;
+ const ring=(x,y)=>med([...Array(12)].map((_,t)=>{const an=t*Math.PI/6;return meanAt(S,h,x+BR*Math.cos(an),y+BR*Math.sin(an),.3)}));
+ const isC=(x,y,bg)=>ring(x,y)<bg-.12*con||meanAt(S,h,x,y,1)<bg-.35*con;
+ const plan=[];let gap=false;
+ for(let i=0;i<rows*2;i++){const row=Math.floor(i/2),half=i%2,y=13+row*5.5,Rx=172-half*86,x0=Rx-11;
+  const q75=a=>{const z=[...a].sort((p,q)=>p-q);return z[Math.floor(z.length*.75)]};
+  let bg=q75([...Array(6)].map((_,j)=>meanAt(S,h,x0-j*BP-BP/2,y,.35)).concat([meanAt(S,h,x0+3.2,y+2.6,.5),meanAt(S,h,x0,y-2.7,.5),meanAt(S,h,x0-BP,y-2.7,.5)]));
+  /* نضبط مكان أول دائرتين بالسطر (الورقة ممكن مقوّسة أو مايلة) */
+  const dk=(x,y)=>Math.max(bg-ring(x,y),(bg-meanAt(S,h,x,y,1))*.5);let bx=0,by=0,bs=-1e9;
+  const trk=(sx,sy)=>{let n=0,cx=sx,cy=sy,d=0;while(n<11){let ux=cx,uy=cy,us=-1e9;if(n)for(let dx=-.5;dx<=.5;dx+=.5)for(let dy=-1;dy<=1;dy+=.5){const v=dk(cx+dx,cy+dy);if(v>us){us=v;ux=cx+dx;uy=cy+dy}}if(!isC(ux,uy,bg))break;d+=dk(ux,uy);n++;cx=ux-BP;cy=uy}return [n,d]};
+  for(let dx=-2.5;dx<=2.5;dx+=.5)for(let dy=-2;dy<=2;dy+=.5){if(!isC(x0+dx,y+dy,bg))continue;const [c,d]=trk(x0+dx,y+dy),v=c*1000+d;if(v>bs){bs=v;bx=dx;by=dy}}
+  let n=trk(x0+bx,y+by)[0];if(dbg)dbg.push([i,bx,by,Math.round(bg),n]);
+  if(!n){gap=true;continue}if(gap)return null;plan.push(n-1)}
+ if(!plan.length||plan.length<=2*(rows-1)||plan.some(m=>m<1))return null;
+ const sum=plan.reduce((a,b)=>a+b,0);return [10,20,30,40,50,100].includes(sum)?plan:null}
 function restoreExam(code,plan,like){const sum=plan.reduce((a,b)=>a+b,0),ex=(E.items()||[]).find(x=>x.grading&&x.grading.code===code);if(ex)return ex;
  const it={id:'off-qs-'+Date.now().toString(36),kind:'qs',exam:true,paper:true,restored:true,subj:like.subj||(E.subj&&E.subj())||'',grade:like.grade,sem:like.sem,semName:like.semName,
   title:'امتحان مسترجع من الأوراق (رمز '+E.D(code)+')',maxMark:sum,sections:plan.map((m,i)=>({title:'السؤال '+E.D(i+1),marks:m,questions:[]})),
   grading:{code,pmax:plan,scale:sum,mode:'paper',roster:(like.grading&&like.grading.roster)||((E.rosters()||[])[0]||{}).id||'',res:{}}};
  E.save(it);return it}
-async function scanPaper(file,r){
+async function scanPaper(file,r,o={}){
  const S=await loadGray(file),SL=stripL(r),MS=findMarkers(S.G,S.w,S.h,{maxF:.3,minA:.012,ar:2.4,rad:Math.max(S.w,S.h)/12});
  if(!MS.length)return {err:'لم أجد المربعات السوداء الأربعة بزوايا شريط المعلم أعلى الورقة. صوّر الشريط كاملاً ومستوياً.'};
- const C=[SL.MK[0],SL.MK[1],SL.MK[3],SL.MK[2]],want=r.grading&&r.grading.code;let H=null,id=null,alt=null;
- for(const M of MS)for(let k=0;k<4&&!id;k++){const h=homog(C,[0,1,2,3].map(i=>M[(i+k)%4]));if(!h)continue;
-  const ink=SL.MK.map(([x,y])=>meanAt(S,h,x,y,1.6)).reduce((a,b)=>a+b)/4,paper=med([...Array(12)].map((_,i)=>meanAt(S,h,24+i*12,SL.H-3,1)));
-  const t=(ink+paper)/2,v=[...Array(28)].map((_,i)=>meanAt(S,h,SL.idX(i),SL.IDY,1.1)<t?1:0),p=parseBits(v);if(p&&paper-ink>25&&want&&p.code!==want&&!alt){alt=p;alt.ink=ink;alt.paper=paper;alt.H=h;alt.pts=[0,1,2,3].map(i=>M[(i+k)%4])}if(p&&paper-ink>25&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
- if(!id&&alt){const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===alt.code);
-  if(ox)return {err:`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`,other:ox};
-  /* امتحانها انمسح من البرنامج: نعرف عدد الأسئلة ودرجة كل سؤال من دوائر الشريط نفسه، ونرجّع الامتحان */
-  const plan=planFromStrip(S,alt);
-  if(!plan)return {err:'هاي الورقة من امتحان انمسح من البرنامج، وما گدرت أعرف عدد أسئلته ودرجاتها من الشريط.',other:null,needPlan:alt.code};
-  const rx=restoreExam(alt.code,plan,r);const res=await scanPaper(file,rx);if(!res.err)res.switched=rx;return res}
+ const C=[SL.MK[0],SL.MK[1],SL.MK[3],SL.MK[2]],want=r.grading&&r.grading.code;let H=null,id=null,alt=null,nb=0;const cands=[];
+ for(const M of MS)for(let k=0;k<4&&!id;k++){const h0=homog(C,[0,1,2,3].map(i=>M[(i+k)%4]));if(!h0)continue;
+  const ink=SL.MK.map(([x,y])=>meanAt(S,h0,x,y,1.6)).reduce((a,b)=>a+b)/4,paper=med([...Array(12)].map((_,i)=>meanAt(S,h0,24+i*12,SL.H-3,1)));if(paper-ink<=25)continue;
+  const pts=[0,1,2,3].map(i=>M[(i+k)%4]),t=(ink+paper)/2,rd=h=>parseBits([...Array(28)].map((_,i)=>meanAt(S,h,SL.idX(i),SL.IDY,1.1)<t?1:0));
+  /* الورقة ممكن تكون مقوّسة (مو مسطحة): نجرب بدون تقويس وبعدين بتقويس محسوب من مربعات الرمز */
+  let h=h0,p=rd(h0);
+  if(want&&!(p&&p.code===want)&&cands.length<16)cands.push({ink,paper,pts,p,h0});if(p&&want&&p.code!==want&&!alt)alt=p;if(p&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
+ if(!id&&cands.length){let bb=null;for(const c of cands){const bf=bowFit(S,c.h0,c.ink,c.paper,1e-4);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want&&(!bb||bf.sc>bb.sc))bb={sc:bf.sc,q,c}}
+  if(bb){H=bowH(bb.c.h0,bb.c.bf.a);id=bb.q;id.ink=bb.c.ink;id.paper=bb.c.paper}}
+ if(!id&&cands.length){
+  /* الورقة مو من هذا الامتحان: نعرف ارتفاع شريطها من دوائره، ونقرأ رمزها بهذا الارتفاع */
+  let fx=null;
+  for(const c of cands.slice(0,6))for(const rows of (o.plan?[Math.ceil(o.plan.length/2)]:[1,2,3,4,5,6])){
+   const Hh=13+rows*5.5+3.5,h0=homog([[3,3],[177,3],[177,Hh-3],[3,Hh-3]],c.pts);if(!h0)continue;
+   const bf=bowFit(S,h0,c.ink,c.paper,1e-4);if(!bf||(fx&&bf.sc<=fx.sc))continue;const q=parseBits(bf.v);
+   if(!q||q.code===want)continue;const plan=o.plan||planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper);if(o.log){const G=[];planRows(S,bowH(h0,bf.a),rows,c.ink,c.paper,G);o.log.push([rows,q.code,Math.round(bf.sc),plan,c.ink,c.paper,bf.a,G.map(g=>g.slice(0,5))])}if(!plan)continue;fx={...q,plan,sc:bf.sc}}
+  if(!fx&&alt){const ox0=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===alt.code);if(ox0)fx={...alt,plan:null}}
+  if(fx){const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===fx.code);
+   if(ox)return {err:`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`,other:ox};
+   /* امتحانها انمسح من البرنامج: نرجّعه بعدد الأسئلة ودرجاتها المقروءة من الشريط */
+   const rx=restoreExam(fx.code,fx.plan,r);const res=await scanPaper(file,rx);if(!res.err)res.switched=rx;return res}
+  if(alt)return {err:'هاي الورقة من امتحان انمسح من البرنامج، وما گدرت أعرف عدد أسئلته ودرجاتها من الشريط.',other:null,needPlan:alt.code,cands}}
  if(!id)return {err:'وجدت الشريط لكن لم أقرأ رمز الطالب، أو الورقة من امتحان آخر. صوّر من فوق وبإضاءة جيدة.'};
  const con=Math.max(30,id.paper-id.ink),pm={},amb=[],picks=[];
  const readG=(g,y)=>{const m=g.vals.map((v,k)=>meanAt(S,H,g.x0-k*SL.BP,y,1.3));const xs=g.vals.map((v,k)=>g.x0-k*SL.BP);
@@ -1847,7 +1870,7 @@ async function scanOne(file){
  if(res.err&&res.needPlan){const code=res.needPlan;card.innerHTML=`<div style="flex:1 1 100%"><b class="err">${E.esc(res.err)}</b><p class="hint" style="margin:6px 0">اكتب درجة كل سؤال بالترتيب مثل ما مطبوعة بالورقة (مثلاً: ١ ٢ ٥ ٢)، وأرجّع الامتحان وأصحّح الورقة:</p><div class="row" style="margin:0"><input class="gpl" inputmode="numeric" placeholder="١ ٢ ٥ ٢" style="flex:1 1 140px"><button class="go gplB" style="margin:0">رجّع الامتحان وصحّح</button></div><span class="gplE hint err"></span></div>`;
   card.querySelector('.gplB').onclick=async()=>{const t=card.querySelector('.gpl').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),pl=(t.match(/\d+(\.\d+)?/g)||[]).map(Number);
    if(!pl.length||pl.some(x=>!(x>0))){card.querySelector('.gplE').textContent='اكتب الدرجات أرقام، بينها فراغ.';return}
-   R=restoreExam(code,pl,R);G();card.remove();await scanOne(file)};return}
+   const r2=await scanPaper(file,R,{plan:pl});if(r2.switched){R=r2.switched;G();card.remove();await scanOne(file)}else card.querySelector('.gplE').textContent=r2.err||'ما زبطت. تأكد من الدرجات.'};return}
  if(res.err){card.innerHTML=`<b class="err">${E.esc(res.err)}</b><span class="hint">${E.esc(file.name||'')}</span>`;return}
  if(res.code!==G().code){card.innerHTML=`<b class="err">هذه الورقة لامتحان آخر (رمز ${E.D(res.code)})، وهذا الامتحان رمزه ${E.D(G().code)}.</b>`;return}
  const ro=rosterOf(),stu=res.sid&&ro?ro.students.find(s=>s.sid===res.sid):null;
@@ -1914,7 +1937,7 @@ function printResults(){
  out.innerHTML=E.bar('نتائج: '+esc(R.title||''),`${esc(R.subj||'')} · ${esc(R.semName||R.sem||'')}`,'<button class="ghost" id="gBack3">رجوع للتصحيح</button>')+`<div id="doc"><table class="gtab" style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الشعبة</th>${PM()?'<th colspan="2">درجات الأسئلة</th>':'<th>الاختيار</th><th>المكتوبة</th>'}<th>المجموع</th><th>التقدير</th></tr></thead><tbody>${list.map((x,i)=>{if(!x.r)return `<tr><td>${D(i+1)}</td><td>${esc(x.name)}</td><td>${esc(x.sec)}</td><td colspan="4">لم تُصحّح</td></tr>`;const s=score(R,x.r);return `<tr><td>${D(i+1)}</td><td>${x.name?esc(x.name):'بدون اسم'}</td><td>${esc(x.sec)}</td>${x.r.pm?`<td colspan="2">${planOf(R).map((m,j)=>x.r.pm[j]==null?'؟':D(r1(x.r.pm[j]))).join(' + ')}</td>`:`<td>${D(r1(s.auto))}</td><td>${D(r1(s.man))}</td>`}<td>${D(r1(s.tot))} / ${D(r1(s.max))}</td><td>${s.grade}</td></tr>`}).join('')}</tbody></table></div>`;
  E.wire&&E.wire();out.querySelector('#gBack3').onclick=view;
 }
-return {init:e=>{E=e;try{injectCSS()}catch(_){}},live:r=>{open(r);liveOpen()},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
+return {init:e=>{E=e;try{injectCSS()}catch(_){}},live:r=>{open(r);liveOpen()},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med,bowFit,bowH,planRows},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
 })();
 
 </script>
