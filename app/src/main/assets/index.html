@@ -1338,7 +1338,7 @@ async function planRows(S,h,rows,ink,paper,dbg){const con=Math.max(30,paper-ink)
   /* نضبط مكان أول دائرتين بالسطر (الورقة ممكن مقوّسة أو مايلة) */
   const dk=(x,y)=>Math.max(bg-ring(x,y),(bg-meanAt(S,h,x,y,1))*.5);let bx=0,by=0,bs=-1e9;
   const trk=(sx,sy)=>{let n=0,cx=sx,cy=sy,d=0;while(n<11){let ux=cx,uy=cy,us=-1e9;if(n)for(let dx=-.5;dx<=.5;dx+=.5)for(let dy=-1;dy<=1;dy+=.5){const v=dk(cx+dx,cy+dy);if(v>us){us=v;ux=cx+dx;uy=cy+dy}}if(!isC(ux,uy,bg))break;d+=dk(ux,uy);n++;cx=ux-BP;cy=uy}return [n,d]};
-  for(let dx=-2.5;dx<=2.5;dx+=.5)for(let dy=-2;dy<=2;dy+=.5){if(!isC(x0+dx,y+dy,bg))continue;const [c,d]=trk(x0+dx,y+dy),v=c*1000+d;if(v>bs){bs=v;bx=dx;by=dy}}
+  for(let dx=-2.5;dx<=2.5;dx+=.5){await yieldUI();for(let dy=-2;dy<=2;dy+=.5){if(!isC(x0+dx,y+dy,bg))continue;const [c,d]=trk(x0+dx,y+dy),v=c*1000+d;if(v>bs){bs=v;bx=dx;by=dy}}}
   let n=trk(x0+bx,y+by)[0];if(dbg)dbg.push([i,bx,by,Math.round(bg),n]);
   if(!n){gap=true;continue}if(gap)return null;plan.push(n-1)}
  if(!plan.length||plan.length<=2*(rows-1)||plan.some(m=>m<1))return null;
@@ -1358,8 +1358,11 @@ async function scanPaper(file,r,o={}){
   /* الورقة ممكن تكون مقوّسة (مو مسطحة): نجرب بدون تقويس وبعدين بتقويس محسوب من مربعات الرمز */
   let h=h0,p=rd(h0);
   if(want&&!(p&&p.code===want)&&cands.length<16)cands.push({ink,paper,pts,p,h0});if(p&&want&&p.code!==want&&!alt)alt=p;if(p&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
- if(!id&&cands.length){const ab=o.abort;if(o.step)o.step('لگيت الشريط، أقرأه… ثبّت الورقة ثواني');let bb=null;for(const c of cands.slice(0,10)){if(ab&&ab())return {err:'',stopped:true};const bf=await bowFit(S,c.h0,c.ink,c.paper,1e-4,ab);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want){bb={sc:bf.sc,q,c};break}}
+ if(!id&&cands.length){const ab=o.abort;if(o.live)cands.splice(5);if(o.step)o.step('لگيت الشريط، أقرأه… ثبّت الورقة ثواني');let bb=null;for(const c of cands.slice(0,10)){if(ab&&ab())return {err:'',stopped:true};const bf=await bowFit(S,c.h0,c.ink,c.paper,1e-4,ab);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want){bb={sc:bf.sc,q,c};break}}
   if(bb){H=bowH(bb.c.h0,bb.c.bf.a);id=bb.q;id.ink=bb.c.ink;id.paper=bb.c.paper}}
+ if(!id&&cands.length&&o.live){
+  for(const c of cands.slice(0,6)){const bf=c.bf;const q=bf&&parseBits(bf.v);if(!q||q.code===want)continue;const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===q.code);if(ox)return {err:'هاي الورقة من امتحان ثاني',other:ox}}
+  return {err:'ما گدرت أقرأ رمز الشريط بعد… قرّب الورقة وخلّها مسطحة وبضوء زين، أو هاي الورقة مو من هذا الامتحان.',other:null}}
  if(!id&&cands.length){
   /* الورقة مو من هذا الامتحان: نعرف ارتفاع شريطها من دوائره، ونقرأ رمزها بهذا الارتفاع */
   let fx=null;if(o.step)o.step('هاي الورقة مو من هذا الامتحان، أدوّر على امتحانها… ثبّت الورقة');
@@ -1601,8 +1604,8 @@ async function liveOpen(){
  let popped=false;const onPop=()=>{popped=true;if(LIVE)LIVE.close()};try{history.pushState({glive:1},'');addEventListener('popstate',onPop)}catch(e){}
  LIVE={close:()=>{if(stop)return;stop=true;removeEventListener('popstate',onPop);if(!popped)try{history.back()}catch(e){}stream.getTracks().forEach(t=>t.stop());ov.remove();LIVE=null;results()}};ov.querySelector('.glclose').onclick=LIVE.close;
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
-  try{const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-   const res=PM()?await scanPaper(cv,R,{abort:()=>stop||paused,step:t=>{if(!stop){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
+  try{const k=Math.min(1,1100/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+   const res=PM()?await scanPaper(cv,R,{live:true,abort:()=>stop||paused,step:t=>{if(!stop){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
    if(stop)return;if(res.stopped){busy=false;setTimeout(tick,150);return}
    if(res.needPlan){msg.className='glmsg warn';msg.textContent='هاي الورقة من امتحان انمسح وما گدرت أعرف درجات أسئلته من الشريط. سد الكاميرا واستعمل «صوّر ورقة»، وراح يسألك عن درجات الأسئلة.'}
    if(res.switched){R=res.switched;G();msg.className='glmsg warn';msg.textContent='امتحان هاي الأوراق چان منمسح، رجّعته من الشريط. كمّل مرّر الأوراق.'}
@@ -1621,7 +1624,7 @@ async function liveOpen(){
    else if(res.err&&!('other' in res)){for(const k in doneAt)if(k.startsWith('[0,')&&Date.now()-doneAt[k]>1500){delete doneAt[k];delete named[k]}if(last&&Date.now()-last.at>2500){last=null;msg.className='glmsg';msg.textContent='وجّه الكاميرا على شريط المعلم أعلى الورقة…'}}
    else if(last&&Date.now()-last.at>2500){last=null;msg.className='glmsg';msg.textContent='وجّه الكاميرا على شريط المعلم أعلى الورقة…'}
   }catch(e){}
-  busy=false;setTimeout(tick,120)};
+  busy=false;setTimeout(tick,250)};
  tick()}
 /* ورقة بدون اسم: نسأل المعلم منو صاحبها (من قائمة الطلاب أو اسم جديد) */
 function whoPick(key,done,dark,pre){const esc=E.esc,ro=rosterOf(),res=G().res,el=document.createElement('div');el.className='gwho'+(dark?' dark':'');
@@ -2138,7 +2141,7 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 22:19';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 22:22';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
