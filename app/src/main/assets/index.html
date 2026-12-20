@@ -132,8 +132,9 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.modes button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:14px 16px;border-radius:16px;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;min-height:76px;cursor:pointer}
 .modes button b{font-size:18px}.modes button small{font-size:13px;opacity:.75;font-weight:400}.modes button[aria-selected=true]{background:var(--yel);color:#1b2420;border-color:var(--yel)}
 @media (max-width:520px){.modes button{padding:10px 12px}.modes button b{font-size:16px}}
-#p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gex .go{margin:0;flex:none}
+#p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCam{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
 @media print{.modes,#p-grade{display:none!important}}
+body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -1851,7 +1852,7 @@ function printResults(){
  out.innerHTML=E.bar('نتائج: '+esc(R.title||''),`${esc(R.subj||'')} · ${esc(R.semName||R.sem||'')}`,'<button class="ghost" id="gBack3">رجوع للتصحيح</button>')+`<div id="doc"><table class="gtab" style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الشعبة</th>${PM()?'<th colspan="2">درجات الأسئلة</th>':'<th>الاختيار</th><th>المكتوبة</th>'}<th>المجموع</th><th>التقدير</th></tr></thead><tbody>${list.map((x,i)=>{if(!x.r)return `<tr><td>${D(i+1)}</td><td>${esc(x.name)}</td><td>${esc(x.sec)}</td><td colspan="4">لم تُصحّح</td></tr>`;const s=score(R,x.r);return `<tr><td>${D(i+1)}</td><td>${x.name?esc(x.name):'بدون اسم'}</td><td>${esc(x.sec)}</td>${x.r.pm?`<td colspan="2">${planOf(R).map((m,j)=>x.r.pm[j]==null?'؟':D(r1(x.r.pm[j]))).join(' + ')}</td>`:`<td>${D(r1(s.auto))}</td><td>${D(r1(s.man))}</td>`}<td>${D(r1(s.tot))} / ${D(r1(s.max))}</td><td>${s.grade}</td></tr>`}).join('')}</tbody></table></div>`;
  E.wire&&E.wire();out.querySelector('#gBack3').onclick=view;
 }
-return {init:e=>{E=e;try{injectCSS()}catch(_){}},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
+return {init:e=>{E=e;try{injectCSS()}catch(_){}},live:r=>{open(r);liveOpen()},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
 })();
 
 </script>
@@ -1929,13 +1930,17 @@ $('#pDays').addEventListener('change',()=>{st.days=$$('#pDays input:checked').ma
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['plan','qs','models','arch'].forEach(t=>$('#p-'+t).hidden=b.dataset.t!==t);clearOut();if(b.dataset.t==='arch')renderArc()}));
 /* القسمين الرئيسيين: تحضير / تصحيح */
 let MODE='prep';
-function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$('#prepBox').hidden=m!=='prep';$('#p-grade').hidden=m!=='grade';
+function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$('#prepBox').hidden=m!=='prep';document.body.classList.toggle('gmode',m==='grade');$('#p-grade').hidden=m!=='grade';
  if(!keep)clearOut();if(m==='grade'){$('#out').innerHTML='';gradeHome()}}
 function exams(){return st.arc.filter(x=>x.kind==='qs'&&(x.exam||x.paper)).sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
 function gradeHome(){const L=exams();
- $('#gExams').innerHTML=L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(r.title||'امتحان')}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><button class="go" data-gx="${esc(r.id)}">صحّح</button></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>';
- $('#gExams').insertAdjacentHTML('beforeend','<button class="go" id="gNewEx" style="justify-self:start">سوّ ورقة امتحان جديدة</button>');
- $('#gNewEx').onclick=()=>{setMode('prep');$('.tabs [data-t=qs]').click();const m=$('#qMode');if(m){m.value='exam';m.dispatchEvent(new Event('change'))}$('#p-qs').scrollIntoView({behavior:'smooth'})};
+ const top=L.length?`<div class="glivebox"><label for="gExSel" class="hint" style="margin:0">الامتحان</label><select id="gExSel">${L.map(r=>`<option value="${esc(r.id)}">${esc(r.title||'امتحان')}</option>`).join('')}</select><button class="go" id="gCam">صحّح بالكاميرا مباشرة</button><p class="hint" style="margin:0">تفتح الكاميرا فوراً: مرّر الأوراق قدامها وحدة وحدة، والبرنامج يقرأ شريط المعلم ويحسب الدرجة ويحفظها.</p></div>`:'';
+ $('#gExams').innerHTML=top+(L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(r.title||'امتحان')}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><div class="gexb"><button class="go" data-gc="${esc(r.id)}">كاميرا</button><button class="ghost" data-gx="${esc(r.id)}">التفاصيل</button></div></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>');
+ if(!L.length){$('#gExams').insertAdjacentHTML('beforeend','<button class="go" id="gNewEx" style="justify-self:start">سوّ ورقة امتحان جديدة</button>');
+  $('#gNewEx').onclick=()=>{setMode('prep');$('.tabs [data-t=qs]').click();const m=$('#qMode');if(m){m.value='exam';m.dispatchEvent(new Event('change'))}$('#p-qs').scrollIntoView({behavior:'smooth'})}}
+ const cam=id=>{const r=findA(id);if(r)GRADE.live(r)};
+ if($('#gCam'))$('#gCam').onclick=()=>cam($('#gExSel').value);
+ $$('#gExams [data-gc]').forEach(b=>b.onclick=()=>cam(b.dataset.gc));
  $$('#gExams [data-gx]').forEach(b=>b.onclick=()=>{const r=findA(b.dataset.gx);if(r){GRADE.open(r);$('#out').scrollIntoView({behavior:'smooth'})}});
  GRADE.studentsTab($('#stuBox'))}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
@@ -1970,7 +1975,9 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 function updInit(){const AB=window.AndroidBridge;if(!AB||!AB.appInfo)return;let i={};try{i=JSON.parse(AB.appInfo())}catch(e){}
  $('#updBox').hidden=false;$('#updVer').textContent=`إصدار البرنامج: ${D(i.web||0)} · إصدار التطبيق: ${D(i.apk||0)}`;$('#updUrl').value=i.url||'';
- $('#updB').onclick=()=>{setSt('#updSt','أتحقق…');AB.checkUpdate()};$('#updUrlB').onclick=()=>{AB.setUpdateUrl($('#updUrl').value);setSt('#updSt','انحفظ الرابط ✓','ok')}}
+ $('#updB').onclick=()=>{setSt('#updSt','أتحقق…');AB.checkUpdate()};
+ /* نتحقق بصمت كل ما يرجع المعلم للبرنامج (مرة كل ١٥ دقيقة) */
+ let lastChk=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastChk>15*60*1000){lastChk=Date.now();try{AB.checkUpdate()}catch(e){}}});$('#updUrlB').onclick=()=>{AB.setUpdateUrl($('#updUrl').value);setSt('#updSt','انحفظ الرابط ✓','ok')}}
 window.mo3idUpdate=u=>{if(!u)return;
  if(u.ready||u.apk){const old=document.getElementById(u.apk?'updApk':'updBan');if(old)old.remove();const b=document.createElement('div');b.id=u.apk?'updApk':'updBan';b.className='updban';
   b.innerHTML=u.apk?'<span>نسخة جديدة من التطبيق نفسه جاهزة للتنزيل.</span><button class="go" data-a="get">نزّلها</button><button class="ghost" data-a="x">بعدين</button>':`<span>✓ نزل تحديث جديد للبرنامج${u.version?' (الإصدار '+D(u.version)+')':''}.${u.notes?'<br><small>'+esc(u.notes)+'</small>':''}</span><button class="go" data-a="go">حدّث الآن</button><button class="ghost" data-a="x">بعدين</button>`;

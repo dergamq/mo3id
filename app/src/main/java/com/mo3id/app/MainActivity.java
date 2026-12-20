@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 // بعد فتح البرنامج: فحص هادئ للتحديثات مرة وحدة بكل تشغيل
-                if (url.startsWith(HOST) && !checkedOnce) { checkedOnce = true; checkUpdate(false); }
+                if (url.startsWith(HOST) && !checkedOnce) { checkedOnce = true; lastCheck = System.currentTimeMillis(); checkUpdate(false); }
             }
 
             @Override
@@ -253,6 +253,15 @@ public class MainActivity extends Activity {
                 if (manual) js("{err:'net'}");
             }
         }).start();
+    }
+
+    private long lastCheck = 0;
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // كل ما يرجع المعلم للتطبيق: نتحقق من التحديثات (مرة كل ١٥ دقيقة كحد أقصى)
+        long now = System.currentTimeMillis();
+        if (checkedOnce && now - lastCheck > 15 * 60 * 1000L) { lastCheck = now; checkUpdate(false); }
     }
 
     @Override
