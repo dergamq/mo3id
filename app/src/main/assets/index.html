@@ -134,6 +134,8 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 .modes button b{font-size:18px}.modes button small{font-size:13px;opacity:.75;font-weight:400}.modes button[aria-selected=true]{background:var(--yel);color:#1b2420;border-color:var(--yel)}
 @media (max-width:520px){.modes button{padding:10px 12px}.modes button b{font-size:16px}}
 #p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gext{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:4px}.gext textarea,.gext input{width:100%;box-sizing:border-box}.gex.new{border-color:#1f8f4e;box-shadow:0 0 0 3px rgba(31,143,78,.2)}
+.bkw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid #e0a800;background:#fff7d6;color:#5a4300;border-radius:12px;padding:10px 12px;margin:0 0 10px}.bkw button{margin:0}
+.tri{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.trashbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.trashbox summary{cursor:pointer}
 .gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
 @media print{.modes,.updtop,#p-grade{display:none!important}}
 .updtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 14px}.updtop button{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;margin:0}.updtop span{color:#ffe89a;font-size:14px}.updtop span.err{color:#ffb3a8}
@@ -162,6 +164,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
  <div class="card" id="p-grade" hidden>
   <h2 style="font-size:22px;margin-bottom:6px">تصحيح الأوراق</h2>
   <p class="hint">اختار الامتحان اللي تريد تصححه. الامتحانات تطلع هنا بعد ما تسويها من «تحضير الدروس والأسئلة» ← «الأسئلة والأجوبة» ← ورقة امتحان بالدرجات.</p>
+  <div id="bkRemind"></div>
   <div id="gExams" class="gexams"></div>
   <button class="ghost" id="gxOpen" style="margin-top:10px">+ إضافة امتحان من برة البرنامج (ملف أو كتابة)</button>
   <div id="gExt" class="gext" hidden>
@@ -249,13 +252,14 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <div id="updBox" hidden class="updbox"><div class="row" style="margin:0"><span id="updVer" class="hint"></span><button class="ghost" id="updB" style="margin:0">تحقق من التحديثات</button></div><p class="hint" id="updSt" style="margin:6px 0 0"></p>
    <details style="margin-top:6px"><summary class="hint">رابط التحديثات (للمتقدمين)</summary><div class="row"><input id="updUrl" dir="ltr" placeholder="https://..../update/" style="flex:1 1 240px"><button class="ghost" id="updUrlB">احفظ الرابط</button></div></details></div>
   <div class="row" style="margin-top:0">
-   <label class="ghost" for="impF" style="margin:0;color:var(--ink);font-size:16px;cursor:pointer;border-radius:12px;display:flex;align-items:center;min-height:44px">استيراد ملف أرشيف (من النسخة الأونلاين)</label>
+   <label class="ghost" for="impF" style="margin:0;color:var(--ink);font-size:16px;cursor:pointer;border-radius:12px;display:flex;align-items:center;min-height:44px">استرجاع من نسخة احتياطية / استيراد ملف أرشيف</label>
    <input type="file" id="impF" accept=".json,application/json" hidden>
    <button class="ghost" id="expB">تصدير الأرشيف إلى ملف</button>
   </div>
   <p class="hint" id="aSt" style="margin:10px 0">حضّر في البيت بالنسخة الأونلاين، صدّر الأرشيف إلى ملف، وانقله بفلاشة واستورده هنا. كل ما في الأرشيف يُفتح ويُطبع بدون إنترنت، لأي مادة.</p>
   <div class="row" style="margin-top:0"><input id="aQ" placeholder="ابحث في الأرشيف…" style="flex:1 1 220px"><select id="aK" style="flex:0 1 180px"><option value="">الكل</option><option value="plan">خطط المحاضرات</option><option value="qs">أوراق الأسئلة</option></select></div>
   <p class="hint" id="dbSt" style="margin-top:8px"></p>
+  <div id="trashBox" class="trashbox"></div>
   <div id="aList" style="margin-top:6px"></div>
  </div>
 
@@ -765,7 +769,7 @@ function locate(text,names){
  texts.how=how;return texts;
 }
 /* ---------- material ---------- */
-const STOP=new Set('بحيث عليه عليها عليهم فيه فيها منه منها إليه إليها لكي لأن لان أكثر أقل الآخر الأخرى خلال حول بعد قبل فوق تحت أمام وراء الذي التي الذين هذا هذه ذلك تلك هناك هنا على إلى الى عن من في مع ثم أو أم بل لكن حتى إذا اذا كان كانت يكون تكون ليس لم لن قد كل بعض غير بين عند حيث كما مثل أيضا أيضاً جداً جدا وهو وهي هو هي هم نحن أنت أنا التي ماذا متى أين كيف لماذا عدد الآتي الآتية يأتي فيما'.split(' '));
+const STOP=new Set('الدرس الدروس الوحدة الفصل الصفحة الكتاب التمرين التمارين النشاط السؤال الأسئلة بحيث عليه عليها عليهم فيه فيها منه منها إليه إليها لكي لأن لان أكثر أقل الآخر الأخرى خلال حول بعد قبل فوق تحت أمام وراء الذي التي الذين هذا هذه ذلك تلك هناك هنا على إلى الى عن من في مع ثم أو أم بل لكن حتى إذا اذا كان كانت يكون تكون ليس لم لن قد كل بعض غير بين عند حيث كما مثل أيضا أيضاً جداً جدا وهو وهي هو هي هم نحن أنت أنا التي ماذا متى أين كيف لماذا عدد الآتي الآتية يأتي فيما'.split(' '));
 const isHead=s=>/^(الدرس|الفصل|الوحدة|الباب|تمارين|تمرين|نشاط|أسئلة|اسئلة|المحتويات|الصفحة)/.test(s);
 function matOf(src){
  const raw=String(src||'').replace(/\f/g,'\n');
@@ -793,10 +797,11 @@ const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]
 function near(a,k){const s=new Set([a]),o=[];let g=0;const sp=Math.max(2,Math.round(a*.1));while(o.length<k&&g++<99){const v=a+P([-1,1])*R(1,sp);if(v>=0&&!s.has(v)){s.add(v);o.push(v)}}return o}
 function cloze(s,words){
  const toks=s.split(/\s+/),all=toks.map((w,i)=>[clean(w).replace(/[^ء-ي]/g,''),i]).filter(([c,i])=>i>0&&c.length>=4&&!STOP.has(c));
- const good=all.filter(([c])=>/^(ال|بال|وال|لل)/.test(c)||c.length>=5),idx=good.length?good:all;
+ /* نفضّل الأسماء (ال…) ونتجنب كلمات تبدي بواو العطف مثل «وتسمى» */
+ const nw=all.filter(([c])=>!/^و(?!ال)/.test(c)),alw=nw.filter(([c])=>/^(ال|بال|وال|لل)/.test(c)),good=alw.length?alw:nw.filter(([c])=>c.length>=5),idx=good.length?good:(nw.length?nw:all);
  if(!idx.length)return null;const [w,i]=P(idx);const raw=toks[i].replace(/[.،:؛!؟?]+$/,'');const tail=toks[i].slice(raw.length);
  const q=toks.map((x,j)=>j===i?'____'+tail:x).join(' ');
- const inS=new Set(toks.map(x=>clean(x).replace(/[^\u0621-\u064A]/g,''))),L=w.length,al=/^(ال|بال|وال|لل)/.test(w),pool=words.filter(x=>x!==w&&Math.abs(x.length-L)<=3&&!x.includes(w)&&!w.includes(x)&&/^(ال|بال|وال|لل)/.test(x)===al&&!STOP.has(x)&&!inS.has(x));
+ const inS=new Set(toks.map(x=>clean(x).replace(/[^\u0621-\u064A]/g,''))),L=w.length,al=/^(ال|بال|وال|لل)/.test(w),pool=words.filter(x=>x!==w&&Math.abs(x.length-L)<=3&&!x.includes(w)&&!w.includes(x)&&/^(ال|بال|وال|لل)/.test(x)===al&&!/^و(?!ال)/.test(x)&&!STOP.has(x)&&!inS.has(x));
  return {q,a:raw,w,pool:sh(pool).slice(0,3)};
 }
 function gen(t,type){
@@ -1116,8 +1121,13 @@ function items(r){const out=[];(r.sections||[]).forEach((s,si)=>{const per=r.exa
 const bubbles=r=>items(r).filter(x=>x.kind!=='w').slice(0,L.ROWS*L.COLS.length);
 function correctIdx(x){if(x.kind==='mcq')return x.q.options.findIndex(o=>String(o).trim()===String(x.q.answer).trim());return String(x.q.answer).trim().startsWith('صح')?0:1}
 /* ---------- id code ---------- */
-function bitsOf(code,sid){const v=[1,0];for(let i=11;i>=0;i--)v.push((code>>i)&1);for(let i=9;i>=0;i--)v.push((sid>>i)&1);const c=((code*7+sid*13)%7)+1;for(let i=2;i>=0;i--)v.push((c>>i)&1);v.push(1);return v}
-function parseBits(v){if(v.length!==28||v[0]!==1||v[1]!==0||v[27]!==1)return null;let code=0,sid=0,c=0;for(let i=2;i<14;i++)code=code*2+v[i];for(let i=14;i<24;i++)sid=sid*2+v[i];for(let i=24;i<27;i++)c=c*2+v[i];if(!code||c!==((code*7+sid*13)%7)+1)return null;return {code,sid}}
+/* رمز الشريط: ١ + نسخة + ١٢ بت رمز الامتحان + ١٠ بت الطالب + ٣ بت فحص + ١.
+   النسخة الثانية (الثاني=١): الفحص يعتمد على كل بتات الرمز والطالب، فأي بت ينقرأ غلط ينكشف.
+   النسخة الأولى (الثاني=٠، الأوراق القديمة) تبقى تنقرأ مثل ما چانت. */
+const chk2=(code,sid)=>{let t=0,k=0;for(let i=11;i>=0;i--)t+=((code>>i)&1)*((k++%6)+1);for(let i=9;i>=0;i--)t+=((sid>>i)&1)*((k++%6)+1);return (t%7)+1};
+function bitsOf(code,sid){const v=[1,1];for(let i=11;i>=0;i--)v.push((code>>i)&1);for(let i=9;i>=0;i--)v.push((sid>>i)&1);const c=chk2(code,sid);for(let i=2;i>=0;i--)v.push((c>>i)&1);v.push(1);return v}
+function parseBits(v){if(v.length!==28||v[0]!==1||v[27]!==1)return null;let code=0,sid=0,c=0;for(let i=2;i<14;i++)code=code*2+v[i];for(let i=14;i<24;i++)sid=sid*2+v[i];for(let i=24;i<27;i++)c=c*2+v[i];if(!code||code>4094)return null;
+ if(v[1]===1)return c===chk2(code,sid)?{code,sid,v:2}:null;return c===((code*7+sid*13)%7)+1?{code,sid,v:1}:null}
 /* ---------- printable answer sheet ---------- */
 const ab=(x,y,w,h,st)=>`<div style="position:absolute;left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm;box-sizing:border-box;${st||''}"></div>`;
 const tx=(x,y,w,h,t,st)=>`<div style="position:absolute;left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm;line-height:${h}mm;box-sizing:border-box;${st||''}">${t}</div>`;
@@ -1270,6 +1280,7 @@ function shape(q,stype){
  if(isTF(q))return 'tf';
  if(parseAr(s))return 'arith';
  if(/^أكمل\s+(ال)?(نمط|متتالي|عد)/.test(s)&&/_{2,}/.test(s)&&(s.match(/[0-9\u0660-\u0669]+/g)||[]).length>=3)return 'pattern';
+ if(stype==='word'&&/_{2,}/.test(s)&&!/[0-9\u0660-\u0669]/.test(s))return 'fill';
  if(stype==='word'||(s.length>50&&/[0-9\u0660-\u0669]/.test(s)&&/[؟?]\s*$/.test(s)&&!/_{2,}/.test(s)))return 'word';
  if(/_{2,}/.test(s)){const rest=s.replace(/_{2,}/g,'').replace(/[0-9\u0660-\u0669\s+\-\u2212\u00D7\u00F7=.,،\u200F]/g,'');return rest.length?'fill':'box'}
  return 'short';
@@ -1405,7 +1416,7 @@ const ttl=!r.exam?`أسئلة ${esc(subj)}${sc?' — '+T(sc):''}`:`امتحان 
  h+=`<table class="phd"><tr><td colspan="2" class="pt1">${ttl}</td></tr>
  <tr><td>اسم التلميذ: ${stu&&stu.name?'<b>'+esc(stu.name)+'</b>':'<span class="pdl">........................................</span>'}</td><td>الصف: ${esc(r.grade||'')}&nbsp;&nbsp;&nbsp; الشعبة: ${stu&&stu.sec?'<b>'+esc(stu.sec)+'</b>':'<span class="pdl">..........</span>'}</td></tr>
  <tr><td>التاريخ: <span class="pdl">......</span> / <span class="pdl">......</span> / ${D(yr)}&nbsp;&nbsp;&nbsp; اسم المدرسة: <span class="pdl">..............................</span></td><td>${S?`الدرجة: <span class="pdl">..........</span> / ${D(S)}`:esc(r.semName||r.sem||'')}</td></tr></table>`;
- const n=secs.length;h+=`<p class="pins">${r.exam?(CNTW[n]?`أجب عن الأسئلة ${CNTW[n]} جميعها.`:'أجب عن جميع الأسئلة.')+' اكتب خطوات الحل في المكان المخصص أسفل كل فقرة.':'أجب عن الأسئلة الآتية.'}</p>`;
+ const n=secs.length;h+=`<p class="pins">${r.exam?(CNTW[n]?`أجب عن الأسئلة ${CNTW[n]} جميعها.`:'أجب عن جميع الأسئلة.')+(secs.some(x=>x.questions.some(q=>['vert','check','word','box','pattern'].includes(q.lay)&&/[0-9\u0660-\u0669]/.test(q.q)))?' اكتب خطوات الحل في المكان المخصص أسفل كل فقرة.':''):'أجب عن الأسئلة الآتية.'}</p>`;
  secs.forEach((s,si)=>{CSI=si;const qs=s.questions||[];h+=`<div class="qsec"><h3 class="ph">السؤال ${ORDW[si]||D(si+1)}: ${T(s.title||'')}${mk[si]?`<small>(${markW(mk[si])})</small>`:''}</h3>`;
   const lays=qs.map(q=>q.lay||shape(q,s.type)),groups=[];lays.forEach((l,i)=>{const L2=l==='arith'?'vert':l;const g=groups[groups.length-1];if(g&&g.l===L2&&L2!=='pattern')g.q.push(i);else groups.push({l:L2,q:[i]})});
   const sub=groups.length>1;let lab=0;
@@ -1848,7 +1859,7 @@ function studentsTab(el){
   const addS=()=>{const sp=splitSec($('#sAddN').value),n=sp.name;if(!n)return;const next=Math.max(0,...ro.students.map(s=>s.sid))+1;if(next>=1024)return;const sv=sel.value==='__new'?'':sel.value,s={sid:next,name:n,sec:sp.sec||sv||sel.dataset.pend||''};if(!s.sec)delete s.sec;const p=$('#sAddP').value.replace(/\s+/g,'');if(p)s.ph=p;ro.students.push(s);E.saveRoster(ro);studentsTab(el);el.querySelector('.sstu').open=true;const a2=el.querySelector('#sAddN');a2.focus();if(s.sec)el.querySelector('#sAddSel').value=s.sec};
   $('#sAddB').onclick=addS;$('#sAddN').onkeydown=e=>{if(e.key==='Enter')addS()};
   el.querySelectorAll('.sl [data-f]').forEach(inp=>inp.onchange=()=>{const s=ro.students.find(x=>x.sid===+inp.dataset.s);if(!s)return;const v=inp.value.trim();if(inp.dataset.f==='name'&&!v){inp.value=s.name;return}if(v)s[inp.dataset.f]=inp.dataset.f==='ph'?v.replace(/\s+/g,''):v;else delete s[inp.dataset.f];E.saveRoster(ro)});
-  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const s=ro.students.find(x=>x.sid===+b.dataset.del);if(!await ask(`تحذف «${s.name}» من القائمة؟ درجاته المحفوظة ما تبين بعد بالسجل.`))return;ro.students=ro.students.filter(x=>x!==s);E.saveRoster(ro);studentsTab(el);el.querySelector('.sstu').open=true});
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const s=ro.students.find(x=>x.sid===+b.dataset.del);if(!await ask(`تحذف «${s.name}» من القائمة؟ (يبقى بسلة المحذوفات بالأرشيف ٣٠ يوم وتگدر ترجعه)`))return;if(E.trash)E.trash({type:'student',roster:ro.id,student:JSON.parse(JSON.stringify(s))});ro.students=ro.students.filter(x=>x!==s);E.saveRoster(ro);studentsTab(el);el.querySelector('.sstu').open=true});
   $('#sDelRo').onclick=async()=>{if(!await ask(`تحذف قائمة «${ro.name}» كلها؟`))return;E.delRoster(ro.id);RECRO='';studentsTab(el)};
   const keep=(k,v)=>{ro[k]=v.trim();E.saveRoster(ro)};$('#rSchool').onchange=e=>keep('school',e.target.value);$('#rTeacher').onchange=e=>keep('teacher',e.target.value);
   el.querySelectorAll('input.rc').forEach(inp=>{inp.onfocus=()=>inp.select();inp.onchange=()=>{const e=ex[+inp.dataset.e],sid=+inp.dataset.s,raw=inp.value.trim().replace(/[\u0660-\u0669]/g,c=>c.charCodeAt(0)-1632),v=raw===''?null:Math.max(0,Math.min(e.max,+raw));
@@ -1903,7 +1914,7 @@ function view(){
    <label class="sw" style="margin:4px 0 8px"><input type="radio" name="gMode" value="omr" ${PM()?'':'checked'}> ورقة إجابة منفصلة يظلّلها الطالب (للاختيار والصح والخطأ فقط)</label>
    ${PM()?`<p class="hint">كل ورقة عليها اسم الطالب ورمزه. صوّر شريط المعلم فقط بعد ما تظلّل الدرجات، والبرنامج يعرف الطالب ويجمع درجته.</p>`:`<p class="hint">${D(bq.length)} سؤال اختيار وصح/خطأ تنصحح بالكاميرا${wq.length?`، و${D(wq.length)} سؤال مكتوب تصححه بلمسة`:''}.${bq.length>75?' (أول ٧٥ سؤالاً فقط على ورقة الإجابة)':''}</p>
    <label class="sw" style="margin:8px 0"><input type="checkbox" id="gWithQ" checked> مع ورقة الأسئلة باسم كل طالب</label>`}
-   <div class="row"><button class="go" id="gPrNamed" ${ro?'':'disabled'}>أوراق بأسماء الطلاب</button><input id="gBlankN" type="number" min="1" max="200" value="5" style="width:90px"><button class="ghost" id="gPrBlank">أوراق بدون أسماء</button></div>
+   <div class="row">${ro&&secsOf(ro).length?secSelect(ro,SECF&&secsOf(ro).includes(SECF)?SECF:'*','gPrSec',true).replace('<select ','<select id="gPrSec" style="flex:0 1 140px" ').replace('<option value="__new">+ شعبة جديدة…</option>',''):''}<button class="go" id="gPrNamed" ${ro?'':'disabled'}>أوراق بأسماء الطلاب</button><input id="gBlankN" type="number" min="1" max="200" value="5" style="width:90px"><button class="ghost" id="gPrBlank">أوراق بدون أسماء</button></div>
   </section>
   <section class="gc"><h3>٣. صحّح بالكاميرا</h3>
    <p class="hint">${PM()?'صوّر شريط المعلم أعلى كل ورقة (المربعات السوداء الأربعة تبين بالصورة)، أو اختر صور كل الأوراق مرة وحدة.':'صوّر كل ورقة إجابة كاملة من فوق (المربعات السوداء الأربعة تبين بالصورة)، أو اختر صور كل الأوراق مرة وحدة.'}</p>
@@ -1929,7 +1940,7 @@ function view(){
  const del=$('#gRosDel');if(del)del.onclick=async()=>{if(!await ask('تحذف قائمة الطلاب هذه؟'))return;E.delRoster(G().roster);G().roster='';E.save(R);view()};
  out.querySelectorAll('[name=gMode]').forEach(x=>x.onchange=()=>{G().mode=x.value;E.save(R);view()});
  const wq2=()=>{const c=$('#gWithQ');return c?c.checked:false};
- $('#gPrNamed').onclick=()=>sheets(rosterOf().students,wq2());
+ $('#gPrNamed').onclick=()=>{const sv=$('#gPrSec')?$('#gPrSec').value:'*';SECF=sv==='*'?'':sv;const L=rosterOf().students.filter(x=>sv==='*'||x.sec===sv);if(!L.length)return;sheets(L,wq2())};
  $('#gPrBlank').onclick=()=>{const n=Math.max(1,Math.min(200,+$('#gBlankN').value||5));sheets(Array.from({length:n},()=>null),wq2())};
  const onFiles=async e=>{const fs=[...e.target.files];e.target.value='';for(let i=0;i<fs.length;i++){$('#gScanSt').textContent=`أصحح ${D(i+1)} من ${D(fs.length)}…`;await scanOne(fs[i])}$('#gScanSt').textContent=fs.length?'تم ✓':'';};
  $('#gCam').onchange=onFiles;$('#gFiles').onchange=onFiles;
@@ -2002,7 +2013,7 @@ function detail(k,td){
   /* تبديل صاحب الورقة (أو إضافة اسمه) */
   const wb=td.querySelector('[data-who]');if(wb){const pk=whoPick(k,()=>results(),false,x.sid||0);pk.querySelector('b').textContent=k[0]==='s'?'تغيير صاحب الورقة:':'هاي الورقة منو صاحبها؟';pk.onclick=e=>e.stopPropagation();wb.append(pk)}
   const nm=td.querySelector('[data-nm]');if(nm)nm.onchange=()=>{const sid=+nm.value;if(!sid)return;G().res['s'+sid]={...x,sid};delete G().res[k];E.save(R);results()};
-  const dl=td.querySelector('[data-delres]');dl.onclick=async e=>{e.stopPropagation();if(!await ask('تحذف تصحيح هذه الورقة؟'))return;delete G().res[k];E.save(R);results()};return}
+  const dl=td.querySelector('[data-delres]');dl.onclick=async e=>{e.stopPropagation();if(!await ask('تحذف تصحيح هذه الورقة؟ (يبقى بسلة المحذوفات بالأرشيف ٣٠ يوم)'))return;if(E.trash){const ro=rosterOf(),st=ro&&k[0]==='s'?ro.students.find(z=>'s'+z.sid===k):null;E.trash({type:'res',exam:R.id,key:k,val:JSON.parse(JSON.stringify(G().res[k])),label:(st?st.name:'بدون اسم')+' — '+(R.title||'')})}delete G().res[k];E.save(R);results()};return}
  h+='<div class="gq">'+it.map((q,i)=>{
   if(q.kind==='w'){const v=(x.manual||{})[q.key];return `<div class="gqi"><span>${D(i+1)}. ${E.T(q.q.q)}<br><span class="hint">الجواب: ${E.T(q.q.answer)}</span></span><span><button data-w="${q.key}" data-v="1" class="${v===1?'on ok':''}">✓</button><button data-w="${q.key}" data-v="0.5" class="${v===.5?'on':''}">½</button><button data-w="${q.key}" data-v="0" class="${v===0?'on bad':''}">✗</button></span></div>`}
   const a=(x.ans||{})[q.key],ok=correctIdx(q),labs=q.kind==='tf'?TFL:LET.slice(0,q.n);
@@ -2012,7 +2023,7 @@ function detail(k,td){
  td.querySelectorAll('[data-w]').forEach(b=>b.onclick=e=>{e.stopPropagation();x.manual=x.manual||{};const v=+b.dataset.v;x.manual[b.dataset.w]=x.manual[b.dataset.w]===v?undefined:v;if(x.manual[b.dataset.w]===undefined)delete x.manual[b.dataset.w];E.save(R);reopen(k)});
  td.querySelectorAll('[data-b]').forEach(s=>s.onchange=()=>{x.ans=x.ans||{};x.ans[s.dataset.b]=s.value===''?'':+s.value;E.save(R);reopen(k)});
  const nm=td.querySelector('[data-nm]');if(nm)nm.onchange=()=>{const sid=+nm.value;if(!sid)return;G().res['s'+sid]={...x,sid};delete G().res[k];E.save(R);results()};
- const dl=td.querySelector('[data-delres]');dl.onclick=async e=>{e.stopPropagation();if(!await ask('تحذف تصحيح هذه الورقة؟'))return;delete G().res[k];E.save(R);results()};
+ const dl=td.querySelector('[data-delres]');dl.onclick=async e=>{e.stopPropagation();if(!await ask('تحذف تصحيح هذه الورقة؟ (يبقى بسلة المحذوفات بالأرشيف ٣٠ يوم)'))return;if(E.trash){const ro=rosterOf(),st=ro&&k[0]==='s'?ro.students.find(z=>'s'+z.sid===k):null;E.trash({type:'res',exam:R.id,key:k,val:JSON.parse(JSON.stringify(G().res[k])),label:(st?st.name:'بدون اسم')+' — '+(R.title||'')})}delete G().res[k];E.save(R);results()};
 }
 function reopen(k){results();const el=document.querySelector('#gRes'),d=el.querySelector(`tr[data-d="${k}"]`);if(d){d.hidden=false;detail(k,d.firstElementChild)}}
 function csv(){
@@ -2051,6 +2062,21 @@ const IDB={db:null,
 const lsSave=()=>{try{localStorage.setItem('mo3id_off_v1',JSON.stringify(st))}catch(e){}};
 const save=()=>{if(IDB.db){const {arc,...rest}=st;IDB.run('settings','readwrite',x=>x.put(JSON.parse(JSON.stringify(rest)),'st'))}else lsSave()};
 const arcPut=it=>{if(IDB.db)IDB.run('archive','readwrite',x=>x.put(JSON.parse(JSON.stringify(it))));else lsSave()};
+/* سلة المحذوفات: أي شي ينحذف يبقى ٣٠ يوم ويگدر يرجع */
+const TRK='mo3id-trash';
+function trashGet(){try{const t=JSON.parse(localStorage.getItem(TRK)||'[]');return t.filter(x=>Date.now()-x.at<30*864e5)}catch(e){return []}}
+function trashSet(t){for(let i=0;i<5;i++){try{localStorage.setItem(TRK,JSON.stringify(t));return}catch(e){t=t.slice(0,Math.max(1,Math.floor(t.length*.7)))}}}
+function trashAdd(o){const t=trashGet();t.unshift({...o,at:Date.now(),tid:Date.now().toString(36)+Math.random().toString(36).slice(2,6)});trashSet(t.slice(0,60));try{renderTrash()}catch(e){}}
+function trashItem(id){const x=st.arc.find(y=>y.id===id);if(x)trashAdd({type:'item',label:(x.kind==='qs'?(x.title||'أسئلة'):x.kind==='plan'?'خطة '+(x.unit||''):x.kind==='roster'?'قائمة طلاب: '+x.name:x.kind==='mark'?'عمود درجات: '+x.title:x.title||'عنصر'),item:JSON.parse(JSON.stringify(x))})}
+function trashRestore(tid){const t=trashGet(),z=t.find(x=>x.tid===tid);if(!z)return;
+ if(z.type==='item'){const it=z.item;const i=st.arc.findIndex(x=>x.id===it.id);if(i>=0)st.arc[i]=it;else st.arc.push(it);arcPut(it)}
+ else if(z.type==='student'){const ro=st.arc.find(x=>x.id===z.roster);if(ro){const s2={...z.student};if(ro.students.some(x=>x.sid===s2.sid))s2.sid=Math.max(0,...ro.students.map(x=>x.sid))+1;ro.students.push(s2);arcPut(ro)}}
+ else if(z.type==='res'){const ex=st.arc.find(x=>x.id===z.exam);if(ex&&ex.grading){ex.grading.res=ex.grading.res||{};if(!ex.grading.res[z.key])ex.grading.res[z.key]=z.val;else ex.grading.res['x'+Date.now().toString(36)]=z.val;arcPut(ex)}}
+ trashSet(t.filter(x=>x.tid!==tid));renderTrash();try{renderArc()}catch(e){}try{if(MODE==='grade')gradeHome()}catch(e){}}
+function renderTrash(){const el=document.getElementById('trashBox');if(!el)return;const t=trashGet(),op=!!el.querySelector('details[open]');
+ el.innerHTML=`<details${op&&t.length?' open':''}><summary><b>سلة المحذوفات (${D(t.length)})</b> <span class="hint">أي شي تحذفه يبقى هنا ٣٠ يوم وتگدر ترجعه</span></summary>${t.length?t.map(z=>`<div class="tri"><div><b>${esc(z.type==='student'?'طالب: '+z.student.name:z.type==='res'?'تصحيح ورقة: '+(z.label||''):z.label)}</b><p class="hint">انحذف ${new Date(z.at).toLocaleDateString('ar-IQ')}</p></div><div class="row" style="margin:0"><button class="go" data-tr="${z.tid}">استرجاع</button><button class="ghost" data-tx="${z.tid}">حذف نهائي</button></div></div>`).join(''):'<p class="hint">السلة فارغة.</p>'}</details>`;
+ el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>trashRestore(b.dataset.tr));
+ el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=async()=>{if(await GRADE.ask('تحذفه نهائياً؟ ما يرجع بعدها.','احذف نهائياً')){trashSet(trashGet().filter(x=>x.tid!==b.dataset.tx));renderTrash()}})}
 const arcDel=id=>{if(IDB.db)IDB.run('archive','readwrite',x=>x.delete(id));else lsSave();autoBk()};
 const semName=()=>st.sem==='1'?'الفصل الدراسي الأول':'الفصل الدراسي الثاني';
 const D=s=>st.digits==='ar'?String(s??'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):String(s??'');
@@ -2089,7 +2115,7 @@ const SELQ=new Set(),SELM=new Set();let SCK=null;
 
 /* ---------- UI setup ---------- */
 function dayChips(){$('#pDays').innerHTML=DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${st.days.includes(i)?'checked':''}>${d}</label>`).join('')}
-function setTypes(){const m=isMath(),on=m?['calc','fill','word']:Object.keys(TL),nm={...TL,...(m?{calc:'أوجد الناتج (عمودي وتحقق)',fill:'المربعات والأنماط',word:'مسائل كلامية'}:{})};
+function setTypes(){const m=isMath(),on=m?['calc','fill','word']:['fill','mcq','tf'],nm={...TL,...(m?{calc:'أوجد الناتج (عمودي وتحقق)',fill:'المربعات والأنماط',word:'مسائل كلامية'}:{})};
  $('#qTypes').innerHTML=Object.keys(TL).map(k=>`<label><input type="checkbox" value="${k}" ${on.includes(k)?'checked':''}>${nm[k]}</label>`).join('')}
 setTypes();
 $('#pDate').value=isoOf(new Date());
@@ -2163,7 +2189,12 @@ function extInit(){const o=$('#gxOpen');if(!o||o.dataset.w)return;o.dataset.w=1;
   setSt('#gxSt','');const it=document.querySelector(`#gExams [data-gx="${rec.id}"]`);if(it)it.closest('.gex').classList.add('new')}}
 function extInfo(){const pl=(toEn($('#gxMarks').value).match(/\d+(?:\.\d+)?/g)||[]).map(Number);$('#gxInfo').className='hint';
  $('#gxInfo').textContent=pl.length?`${D(pl.length)} أسئلة، المجموع ${D(pl.reduce((a,b)=>a+b,0))}${EXT&&EXT.code?` · رمز الشريط ${D(EXT.code)}`:' · راح يطلعله شريط جديد تطبعه من «التفاصيل»'}`:''}
-function gradeHome(){extInit();
+function bkWarn(){const el=$('#bkRemind');if(!el)return;if(window.AndroidBridge&&AndroidBridge.autoBackup){el.innerHTML='';return}
+ const t=st.lastBackup,graded=st.arc.some(x=>(x.grading&&Object.keys(x.grading.res||{}).length)||(x.kind==='mark'&&Object.keys(x.res||{}).length)),days=t?Math.floor((Date.now()-t)/864e5):null;
+ if(!graded||(t&&days<7)){el.innerHTML='';return}
+ el.innerHTML=`<div class="bkw"><span>⚠ ${t?'آخر نسخة احتياطية لدرجات طلابك قبل '+D(days)+' يوم.':'ما سويت نسخة احتياطية لدرجات طلابك بعد.'} إذا انمسح البرنامج تروح الدرجات.</span><button class="go" type="button" id="bkNow">احفظ نسخة الآن</button></div>`;
+ $('#bkNow').onclick=()=>{$('#expB').click();setTimeout(bkWarn,800)}}
+function gradeHome(){extInit();bkWarn();
  /* امتحانات مسترجعة فارغة (انخلقت من قراءة غلط) تنمسح وحدها بعد ١٠ دقايق */
  st.arc.filter(x=>x.restored&&!Object.keys((x.grading&&x.grading.res)||{}).length&&Date.now()-(parseInt(String(x.id).split('-').pop(),36)||0)>6e5).forEach(x=>{st.arc=st.arc.filter(y=>y.id!==x.id);arcDel(x.id)});
  const L=exams();
@@ -2174,7 +2205,7 @@ function gradeHome(){extInit();
  const cam=id=>{const r=findA(id);if(r)GRADE.live(r)};
  if($('#gCamGo'))$('#gCamGo').onclick=()=>cam($('#gExSel').value);
  $$('#gExams [data-gc]').forEach(b=>b.onclick=()=>cam(b.dataset.gc));
- $$('#gExams [data-gd]').forEach(b=>b.onclick=async()=>{const r=findA(b.dataset.gd);if(!r)return;const n=Object.keys((r.grading&&r.grading.res)||{}).length;if(await GRADE.ask(`أحذف «${exLabel(r)}»${n?' ودرجاته ('+D(n)+' ورقة)':''}؟`,'احذف')){st.arc=st.arc.filter(y=>y.id!==r.id);arcDel(r.id);gradeHome()}});
+ $$('#gExams [data-gd]').forEach(b=>b.onclick=async()=>{const r=findA(b.dataset.gd);if(!r)return;const n=Object.keys((r.grading&&r.grading.res)||{}).length;if(await GRADE.ask(`أحذف «${exLabel(r)}»${n?' ودرجاته ('+D(n)+' ورقة)':''}؟`,'احذف')){trashItem(r.id);st.arc=st.arc.filter(y=>y.id!==r.id);arcDel(r.id);gradeHome()}});
  $$('#gExams [data-gx]').forEach(b=>b.onclick=()=>{const r=findA(b.dataset.gx);if(r){GRADE.open(r);$('#out').scrollIntoView({behavior:'smooth'})}});
  GRADE.studentsTab($('#stuBox'))}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
@@ -2189,14 +2220,14 @@ const findA=id=>st.arc.find(x=>x.id===id);
 function putArc(it){it.updated=Date.now();it.created=it.created||it.updated;const i=st.arc.findIndex(x=>x.id===it.id);if(i>=0)st.arc[i]=it;else st.arc.push(it);arcPut(it);autoBk()}
 const qCount=x=>(x.sections||[]).reduce((s,y)=>s+(y.questions||[]).length,0);
 function renderArc(){
- bkInfo();
+ bkInfo();renderTrash();
  const q=$('#aQ').value.trim(),k=$('#aK').value;
  const L=st.arc.filter(x=>x.kind!=='roster'&&x.kind!=='book'&&x.kind!=='mark'&&(!k||x.kind===k)&&(!q||[x.title,x.subj,x.unit].join(' ').includes(q))).sort((a,b)=>(b.updated||0)-(a.updated||0));
  $('#aList').innerHTML=L.length?L.map(x=>{const d=new Date(x.updated||0);return `<div class="ai"><div><b><span class="badge ${x.kind==='qs'?'q':''}">${x.kind==='qs'?'أسئلة':'خطة'}</span>${esc(x.kind==='qs'?x.title:'خطة '+x.unit)}</b><p class="hint">${esc(x.subj||'')} · ${esc(x.semName||'')} · ${x.kind==='plan'?'المحاضرات: '+D((x.lessons||[]).length):'الأسئلة: '+D(qCount(x))} · ${D(d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear())}</p></div><div class="acts"><button class="ghost" data-op="${esc(x.id)}">فتح</button><button class="ghost" data-del="${esc(x.id)}">حذف</button></div></div>`}).join(''):'<div class="empty">الأرشيف فارغ.</div>';
 }
 $('#aQ').addEventListener('input',renderArc);$('#aK').addEventListener('change',renderArc);
 $('#aList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.del){const id=b.dataset.del,x=findA(id);GRADE.ask(`تحذف «${x&&x.kind==='qs'?x.title:'هذه الخطة'}» من الأرشيف؟${x&&x.grading&&Object.keys(x.grading.res||{}).length?' تنحذف وياها درجات الطلاب المصححة.':''}`).then(ok=>{if(!ok)return;st.arc=st.arc.filter(x=>x.id!==id);arcDel(id);renderArc();planInfo()});return}
+ if(b.dataset.del){const id=b.dataset.del,x=findA(id);GRADE.ask(`تحذف «${x&&x.kind==='qs'?x.title:'هذه الخطة'}» من الأرشيف؟${x&&x.grading&&Object.keys(x.grading.res||{}).length?' تنحذف وياها درجات الطلاب المصححة.':''}`).then(ok=>{if(!ok)return;trashItem(id);st.arc=st.arc.filter(x=>x.id!==id);arcDel(id);renderArc();planInfo()});return}
  const x=findA(b.dataset.op);if(x){show(x);$('#out').scrollIntoView({behavior:'smooth'})}});
 $('#impF').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text()),items=Array.isArray(j)?j:(j.items||[]);let n=0;
@@ -2208,7 +2239,7 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 01:37';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 02:55';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
@@ -2251,7 +2282,7 @@ $('#goPlan').addEventListener('click',()=>{
   res.lessons.push({...L,date:ds[k].date,iso:ds[k].iso})}
  putArc(res);planInfo();show(res);setSt('#planSt',have?`أُضيفت ${D(add)} محاضرات للسلسلة ✓`:'جاهزة ✓ ومحفوظة في الأرشيف','ok');
 });
-$('#pReset').addEventListener('click',async()=>{if(!await GRADE.ask('تحذف سلسلة خطط هذا الفصل وتبدي من جديد؟'))return;const id=sid();st.arc=st.arc.filter(x=>x.id!==id);arcDel(id);planInfo();clearOut()});
+$('#pReset').addEventListener('click',async()=>{if(!await GRADE.ask('تحذف سلسلة خطط هذا الفصل وتبدي من جديد؟'))return;const id=sid();trashItem(id);st.arc=st.arc.filter(x=>x.id!==id);arcDel(id);planInfo();clearOut()});
 function regen(i){const r=CUR;if(!r||!r.lessons[i])return;const name=r.lessons[i].title.replace(/: تطبيقات وحل مسائل$|^مراجعة عامة: /,'');const T2=semTopics(),t=T2.find(x=>x.name===name)||T2.find(x=>x.unit===r.lessons[i].lesson)||T2[0]||TOPICS[0];
  const kind=/تطبيقات|مراجعة/.test(r.lessons[i].title)?'prac':'main';r.lessons[i]={...lec(t,kind),title:r.lessons[i].title,date:r.lessons[i].date,iso:r.lessons[i].iso};if(r.id&&findA(r.id))putArc(r);show(r)}
 
@@ -2264,7 +2295,7 @@ const scopeTxt=()=>{const g=scopeGroups(),ch=g.flatMap(x=>x.items.filter(i=>SELQ
 $('#goQs').addEventListener('click',()=>{
  const types=$$('#qTypes input:checked').map(i=>i.value);if(!types.length)return setSt('#qsSt','اختر نوعاً واحداً على الأقل','err');
  if(!semTopics().length)return setSt('#qsSt','ارفع كتاب المادة واستخرج دروسه أولاً.','err');
- const tops=semTopics().filter(t=>SELQ.has(t.id));if(!tops.length)return setSt('#qsSt','حدد درساً واحداً على الأقل من النطاق.','err');
+ let tops=semTopics().filter(t=>SELQ.has(t.id));if(!tops.length){tops=semTopics();setSt('#qsSt','ما حددت دروس، فأخذت كل دروس الفصل.','')}
 
  const plan=GRADE.distPlan(tops.map(t=>t.id),window.__DIST||{},Math.max(3,Math.min(80,+$('#qN').value||20)));const left={};if(plan)tops.forEach(t=>left[t.id]=plan.per[t.id]||0);const tops2=plan?tops.filter(t=>left[t.id]>0):tops;if(!tops2.length)return setSt('#qsSt','كل الدروس عددها صفر. اكتب عدد لدرس واحد على الأقل.','err');
  const n=plan?Math.min(80,plan.n):Math.max(3,Math.min(80,+$('#qN').value||20)),exam=$('#qMode').value==='exam',WT={calc:isMath()?2.2:1,fill:isMath()?1.4:1,word:isMath()?.8:1,mcq:1,tf:1},wsum=types.reduce((a,k)=>a+WT[k],0);
@@ -2467,7 +2498,7 @@ async function boot(){
  if(AB&&AB.migrateOut&&location.protocol==='file:'&&location.hash==='#migrate'){const {arc,...rest}=st;AB.migrateOut((arc||[]).length?JSON.stringify({app:'mo3id',version:1,items:arc,settings:rest}):'');return}
  if(AB&&AB.migrateIn&&!st.arc.length){const t=AB.migrateIn();if(t){try{const j=JSON.parse(t);Object.assign(st,j.settings||{});st.arc=[];(j.items||[]).forEach(it=>{st.arc.push(it);arcPut(it)});save();AB.migrateDone();setTimeout(()=>AB.reload(),1200);return}catch(e){}}}
  const b64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-GRADE.init({esc,D,T,bar,wire,exLabel:r=>exLabel(r),items:()=>st.arc,delItem:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},subj:()=>st.subj,goStudents:id=>goStudents(id),save:it=>putArc(it),rosters:()=>st.arc.filter(x=>x.kind==='roster'),saveRoster:ro=>putArc(ro),delRoster:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},back:r=>{if(MODE==='grade'){$('#out').innerHTML='';gradeHome();$('#p-grade').scrollIntoView({behavior:'smooth'})}else show(r)},
+GRADE.init({esc,D,T,bar,wire,exLabel:r=>exLabel(r),items:()=>st.arc,delItem:id=>{trashItem(id);st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},trash:o=>trashAdd(o),subj:()=>st.subj,goStudents:id=>goStudents(id),save:it=>putArc(it),rosters:()=>st.arc.filter(x=>x.kind==='roster'),saveRoster:ro=>putArc(ro),delRoster:id=>{trashItem(id);st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},back:r=>{if(MODE==='grade'){$('#out').innerHTML='';gradeHome();$('#p-grade').scrollIntoView({behavior:'smooth'})}else show(r)},
  saveBin:async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.saveFileB64){AndroidBridge.saveFileB64(name,blob.type,await b64(blob));return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},
  shareBin:(window.AndroidBridge&&AndroidBridge.shareFileB64)||(navigator.canShare&&(()=>{try{return navigator.canShare({files:[new File(['x'],'a.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]})}catch(e){return false}})())?async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.shareFileB64){AndroidBridge.shareFileB64(name,blob.type,await b64(blob));return}await navigator.share({files:[new File([blob],name,{type:blob.type})],title:name})}:undefined,
  downloadCSV:(name,text)=>{if(window.AndroidBridge&&AndroidBridge.saveFileType){AndroidBridge.saveFileType(name,'text/csv',text);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}});
