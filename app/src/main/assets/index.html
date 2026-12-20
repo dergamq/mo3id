@@ -1590,7 +1590,7 @@ function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContex
 async function liveOpen(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alertLive('الكاميرا المباشرة غير مدعومة هنا. استعمل زر «صوّر ورقة».');return}
  const ov=document.createElement('div');ov.className='glive';ov.innerHTML=`<div class="glv"><video playsinline muted autoplay></video><div class="glguide"><span>حط شريط المعلم (المربعات السودة) هنا</span></div></div>
- <div class="glbar"><div class="glmsg">وجّه الكاميرا على شريط المعلم أعلى الورقة (المربعات السوداء الأربعة تبين بالشاشة)…</div><div class="glex" style="font-size:13px;opacity:.75"></div><div class="glcnt"></div><div class="row" style="margin:0;gap:8px"><button class="go glclose" style="flex:2 1 auto">إنهاء التصحيح</button><button class="ghost glnext" style="flex:1 1 auto" hidden>ورقة جديدة</button><button class="ghost glsnap" style="flex:1 1 auto">حفظ لقطة</button><button class="ghost glzoom" style="flex:1 1 auto" hidden>تقريب</button><button class="ghost gltorch" style="flex:1 1 auto" hidden>فلاش</button></div></div><div class="gllist"></div>`;
+ <div class="glbar"><div class="glmsg">وجّه الكاميرا على شريط المعلم أعلى الورقة (المربعات السوداء الأربعة تبين بالشاشة)…</div><div class="glex" style="font-size:13px;opacity:.75"></div><div class="glcnt"></div><div class="gldbg" style="font-size:11px;opacity:.5;direction:ltr;text-align:left"></div><div class="row" style="margin:0;gap:8px"><button class="go glclose" style="flex:2 1 auto">إنهاء التصحيح</button><button class="ghost glnext" style="flex:1 1 auto" hidden>ورقة جديدة</button><button class="ghost glsnap" style="flex:1 1 auto">حفظ لقطة</button></div></div><div class="gllist"></div>`;
  document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('.glmsg'),cnt=ov.querySelector('.glcnt'),lst=ov.querySelector('.gllist');
  /* لقطة من الكاميرا: تنحفظ كصورة حتى تنرسل وتنفحص إذا الورقة ما انقرت */
  let snap=null,holdTo=0;const nxB=ov.querySelector('.glnext'),exL=ov.querySelector('.glex');
@@ -1609,23 +1609,17 @@ async function liveOpen(){
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
  catch(e){ov.remove();alertLive('ما گدرت أفتح الكاميرا (الإذن مرفوض أو الكاميرا مشغولة). استعمل زر «صوّر ورقة».');return}
  v.srcObject=stream;try{await v.play()}catch(e){}
- /* تقريب وفلاش إذا كاميرا التلفون تدعمهم */
- try{const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities?tr.getCapabilities():{};
-  if(cp.zoom&&cp.zoom.max>cp.zoom.min){const zb=ov.querySelector('.glzoom'),zs=[cp.zoom.min,Math.min(cp.zoom.max,Math.max(cp.zoom.min,1.5)),Math.min(cp.zoom.max,2),Math.min(cp.zoom.max,3)].filter((z,i,a)=>a.indexOf(z)===i);let zi=0;zb.hidden=false;
-   zb.onclick=async()=>{zi=(zi+1)%zs.length;try{await tr.applyConstraints({advanced:[{zoom:zs[zi]}]});zb.textContent='تقريب ×'+E.D(Math.round(zs[zi]*10)/10)}catch(e){}}}
-  if(cp.torch){const tb=ov.querySelector('.gltorch');let on=false;tb.hidden=false;tb.onclick=async()=>{on=!on;try{await tr.applyConstraints({advanced:[{torch:on}]});tb.textContent=on?'فلاش ✓':'فلاش'}catch(e){}}}}catch(e){}
  const cv=document.createElement('canvas');let last=null,busy=false,n=0,stop=false,paused=false,pend=null,waitNext=null,pendO=null,fno=0;const doneAt={},named={};
  /* زر الرجوع بالتلفون يسد الكاميرا (مو يطلع من البرنامج) */
  let popped=false;const onPop=()=>{popped=true;if(LIVE)LIVE.close()};try{history.pushState({glive:1},'');addEventListener('popstate',onPop)}catch(e){}
  LIVE={close:()=>{if(stop)return;stop=true;removeEventListener('popstate',onPop);try{stream.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove();LIVE=null;results();
   if(snap){const d=new Date();setTimeout(()=>E.saveBin('لقطة تصحيح '+d.getHours()+'-'+String(d.getMinutes()).padStart(2,'0')+'.jpg',snap),300)}}};ov.querySelector('.glclose').onclick=LIVE.close;
  const tick=async()=>{if(stop)return;if(busy||paused||!v.videoWidth){setTimeout(tick,150);return}busy=true;
-  let gr=null;try{fno++;gr=fno%2?guideSrc():null;
+  let gr=null;try{fno++;
    if(gr){const k=Math.min(1,1400/gr.w);cv.width=Math.round(gr.w*k);cv.height=Math.round(gr.h*k);cv.getContext('2d').drawImage(v,gr.x,gr.y,gr.w,gr.h,0,0,cv.width,cv.height)}
    else{const k=Math.min(1,1100/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height)}
    const res=PM()?await scanPaper(cv,R,{live:true,abort:()=>stop||paused,step:t=>{if(!stop&&!waitNext&&Date.now()>holdTo){msg.className='glmsg';msg.textContent=t}},confirm:fx=>{const k=fx.code+':'+fx.plan;if(pend&&pend.k===k&&Date.now()-pend.t<30000){pend=null;return true}pend={k,t:Date.now()};return false}}):await scanFile(cv,R);
-   if(stop)return;if(res.stopped){busy=false;setTimeout(tick,150);return}
-   if(gr&&res.err){busy=false;setTimeout(tick,60);return}
+   if(stop)return;try{ov.querySelector('.gldbg').textContent=`${v.videoWidth}×${v.videoHeight} · #${fno} · ${res.err?'x':'ok'}`}catch(e){}if(res.stopped){busy=false;setTimeout(tick,150);return}
    if(!gr&&res.err&&!res.other&&!waitNext&&last&&Date.now()-last.at<2500){busy=false;setTimeout(tick,60);return}
    if(Date.now()<holdTo){busy=false;setTimeout(tick,250);return}
    /* بعد ما تنحفظ ورقة: ننتظر الورقة الجاية (لازم الورقة المصححة تنشال أو تطلع ورقة طالب ثاني) */
@@ -2169,7 +2163,7 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 23:52';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 23:58';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
