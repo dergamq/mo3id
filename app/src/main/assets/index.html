@@ -147,7 +147,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <button role="tab" data-m="prep" aria-selected="true"><b>تحضير الدروس والأسئلة</b><small>الكتاب، الخطة، الأسئلة، الامتحانات</small></button>
   <button role="tab" data-m="grade" aria-selected="false"><b>تصحيح الأوراق والدرجات</b><small>التصحيح بالكاميرا، إضافة الدرجات، الطلاب</small></button>
  </nav>
- <div class="updtop"><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span></div>
+ <div class="updtop"><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
   <h1>مُعِدّ <span>الدروس</span> والأسئلة <span class="badge0">نسخة المدرسة – بدون إنترنت</span></h1>
   <p>خطط محاضرات وأسئلة بأجوبتها من كتاب مادتك، وتصحيح أوراق الطلاب بالكاميرا. كله داخل الجهاز بدون إنترنت.</p>
   <div class="set">
@@ -1587,8 +1587,12 @@ function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContex
 async function liveOpen(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alertLive('الكاميرا المباشرة غير مدعومة هنا. استعمل زر «صوّر ورقة».');return}
  const ov=document.createElement('div');ov.className='glive';ov.innerHTML=`<div class="glv"><video playsinline muted autoplay></video></div>
- <div class="glbar"><div class="glmsg">وجّه الكاميرا على شريط المعلم أعلى الورقة (المربعات السوداء الأربعة تبين بالشاشة)…</div><div class="glcnt"></div><button class="go glclose">إنهاء التصحيح</button></div><div class="gllist"></div>`;
+ <div class="glbar"><div class="glmsg">وجّه الكاميرا على شريط المعلم أعلى الورقة (المربعات السوداء الأربعة تبين بالشاشة)…</div><div class="glcnt"></div><div class="row" style="margin:0;gap:8px"><button class="go glclose" style="flex:2 1 auto">إنهاء التصحيح</button><button class="ghost glsnap" style="flex:1 1 auto">حفظ لقطة</button></div></div><div class="gllist"></div>`;
  document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('.glmsg'),cnt=ov.querySelector('.glcnt'),lst=ov.querySelector('.gllist');
+ /* لقطة من الكاميرا: تنحفظ كصورة حتى تنرسل وتنفحص إذا الورقة ما انقرت */
+ ov.querySelector('.glsnap').onclick=async()=>{try{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const d=new Date(),nm='لقطة تصحيح '+d.getHours()+'-'+String(d.getMinutes()).padStart(2,'0')+'-'+String(d.getSeconds()).padStart(2,'0')+'.jpg';
+  await E.saveBin(nm,b);const t=msg.textContent;msg.textContent='انحفظت اللقطة ✓ ('+nm+')';setTimeout(()=>{if(msg.textContent.startsWith('انحفظت اللقطة'))msg.textContent=t},2500)}catch(e){msg.textContent='ما گدرت أحفظ اللقطة.'}};
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
  catch(e){ov.remove();alertLive('ما گدرت أفتح الكاميرا (الإذن مرفوض أو الكاميرا مشغولة). استعمل زر «صوّر ورقة».');return}
  v.srcObject=stream;try{await v.play()}catch(e){}
@@ -2134,7 +2138,7 @@ function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'20/12 22:19';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
