@@ -1305,10 +1305,12 @@ function stripHTML(r,code,sid){const SL=stripL(r),D=E.D;let h=`<div class="gstri
 async function scanPaper(file,r){
  const S=await loadGray(file),SL=stripL(r),MS=findMarkers(S.G,S.w,S.h,{maxF:.3,minA:.012,ar:2.4,rad:Math.max(S.w,S.h)/12});
  if(!MS.length)return {err:'لم أجد المربعات السوداء الأربعة بزوايا شريط المعلم أعلى الورقة. صوّر الشريط كاملاً ومستوياً.'};
- const C=[SL.MK[0],SL.MK[1],SL.MK[3],SL.MK[2]],want=r.grading&&r.grading.code;let H=null,id=null;
+ const C=[SL.MK[0],SL.MK[1],SL.MK[3],SL.MK[2]],want=r.grading&&r.grading.code;let H=null,id=null,alt=null;
  for(const M of MS)for(let k=0;k<4&&!id;k++){const h=homog(C,[0,1,2,3].map(i=>M[(i+k)%4]));if(!h)continue;
   const ink=SL.MK.map(([x,y])=>meanAt(S,h,x,y,1.6)).reduce((a,b)=>a+b)/4,paper=med([...Array(12)].map((_,i)=>meanAt(S,h,24+i*12,SL.H-3,1)));
-  const t=(ink+paper)/2,v=[...Array(28)].map((_,i)=>meanAt(S,h,SL.idX(i),SL.IDY,1.1)<t?1:0),p=parseBits(v);if(p&&paper-ink>25&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
+  const t=(ink+paper)/2,v=[...Array(28)].map((_,i)=>meanAt(S,h,SL.idX(i),SL.IDY,1.1)<t?1:0),p=parseBits(v);if(p&&paper-ink>25&&want&&p.code!==want&&!alt)alt=p;if(p&&paper-ink>25&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
+ if(!id&&alt){const ox=(E.items()||[]).find(x=>x&&x!==r&&x.grading&&x.grading.code===alt.code);
+  return {err:ox?`هاي الورقة مطبوعة من امتحان ثاني: «${E.esc(E.exLabel?E.exLabel(ox):(ox.title||'امتحان'))}». ارجع واختار هذا الامتحان وصحّحها منه.`:'هاي الورقة مطبوعة من امتحان ثاني مو هذا (يمكن سويت الامتحان من جديد بعد ما طبعت). اختار نفس الامتحان اللي طبعت منه الأوراق.',other:ox||null}}
  if(!id)return {err:'وجدت الشريط لكن لم أقرأ رمز الطالب، أو الورقة من امتحان آخر. صوّر من فوق وبإضاءة جيدة.'};
  const con=Math.max(30,id.paper-id.ink),pm={},amb=[],picks=[];
  const readG=(g,y)=>{const m=g.vals.map((v,k)=>meanAt(S,H,g.x0-k*SL.BP,y,1.3));const xs=g.vals.map((v,k)=>g.x0-k*SL.BP);
@@ -1539,6 +1541,7 @@ async function liveOpen(){
      else{msg.className='glmsg ok';msg.textContent=`محفوظة ✓ ${name}. مرّر الورقة الجاية.`}}
     else{last={sig,at:Date.now()};msg.className='glmsg';msg.textContent=`أقرأ ورقة ${name}… ثبّت الكاميرا لحظة`}}
    else if(!res.err&&res.code!==G().code){msg.className='glmsg warn';msg.textContent='هذه الورقة لامتحان آخر.'}
+   else if(res.err&&'other' in res){if(res.other){R=res.other;G();msg.className='glmsg warn';msg.textContent=`هاي الورقة من امتحان «${E.exLabel?E.exLabel(res.other):(res.other.title||'امتحان')}». بدّلت له، مرّرها مرة ثانية.`;last=null}else{msg.className='glmsg warn';msg.textContent=res.err}}
    else if(last&&Date.now()-last.at>2500){last=null;msg.className='glmsg';msg.textContent='وجّه الكاميرا على شريط المعلم أعلى الورقة…'}
   }catch(e){}
   busy=false;setTimeout(tick,120)};
@@ -1932,10 +1935,12 @@ $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button')
 let MODE='prep';
 function setMode(m,keep){MODE=m;$$('.modes button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$('#prepBox').hidden=m!=='prep';document.body.classList.toggle('gmode',m==='grade');$('#p-grade').hidden=m!=='grade';
  if(!keep)clearOut();if(m==='grade'){$('#out').innerHTML='';gradeHome()}}
+function exWhen(r){const t=parseInt(String(r.id||'').split('-').pop(),36);if(!t||t<1.6e12)return '';const d=new Date(t);return D(d.getDate())+'/'+D(d.getMonth()+1)+' '+D(d.getHours())+':'+D(String(d.getMinutes()).padStart(2,'0'))}
+function exLabel(r){const w=exWhen(r);return (r.title||'امتحان').replace(/\s*\(ورقة امتحان\)\s*$/,'')+(w?' — '+w:'')}
 function exams(){return st.arc.filter(x=>x.kind==='qs'&&(x.exam||x.paper)).sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
 function gradeHome(){const L=exams();
- const top=L.length?`<div class="glivebox"><label for="gExSel" class="hint" style="margin:0">الامتحان</label><select id="gExSel">${L.map(r=>`<option value="${esc(r.id)}">${esc(r.title||'امتحان')}</option>`).join('')}</select><button class="go" id="gCam">صحّح بالكاميرا مباشرة</button><p class="hint" style="margin:0">تفتح الكاميرا فوراً: مرّر الأوراق قدامها وحدة وحدة، والبرنامج يقرأ شريط المعلم ويحسب الدرجة ويحفظها.</p></div>`:'';
- $('#gExams').innerHTML=top+(L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(r.title||'امتحان')}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><div class="gexb"><button class="go" data-gc="${esc(r.id)}">كاميرا</button><button class="ghost" data-gx="${esc(r.id)}">التفاصيل</button></div></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>');
+ const top=L.length?`<div class="glivebox"><label for="gExSel" class="hint" style="margin:0">الامتحان</label><select id="gExSel">${L.map(r=>`<option value="${esc(r.id)}">${esc(exLabel(r))}</option>`).join('')}</select><button class="go" id="gCam">صحّح بالكاميرا مباشرة</button><p class="hint" style="margin:0">تفتح الكاميرا فوراً: مرّر الأوراق قدامها وحدة وحدة، والبرنامج يقرأ شريط المعلم ويحسب الدرجة ويحفظها.</p></div>`:'';
+ $('#gExams').innerHTML=top+(L.length?L.map(r=>{const n=Object.keys((r.grading&&r.grading.res)||{}).length;return `<div class="gex"><div><b>${esc(exLabel(r))}</b><span class="hint">${esc(r.subj||'')} · ${esc(r.semName||r.sem||'')}${n?' · صُحّحت '+D(n)+' ورقة':' · ما مصحّح بعد'}</span></div><div class="gexb"><button class="go" data-gc="${esc(r.id)}">كاميرا</button><button class="ghost" data-gx="${esc(r.id)}">التفاصيل</button></div></div>`}).join(''):'<p class="hint" style="border:1px dashed var(--line);border-radius:12px;padding:12px">ما كو امتحانات بعد. التصحيح بالكاميرا يحتاج ورقة امتحان مطبوعة من البرنامج (بيها شريط الرموز اللي تقرأه الكاميرا). سوّ ورقة امتحان، اطبعها، وبعدين صححها من هنا.</p>');
  if(!L.length){$('#gExams').insertAdjacentHTML('beforeend','<button class="go" id="gNewEx" style="justify-self:start">سوّ ورقة امتحان جديدة</button>');
   $('#gNewEx').onclick=()=>{setMode('prep');$('.tabs [data-t=qs]').click();const m=$('#qMode');if(m){m.value='exam';m.dispatchEvent(new Event('change'))}$('#p-qs').scrollIntoView({behavior:'smooth'})}}
  const cam=id=>{const r=findA(id);if(r)GRADE.live(r)};
@@ -2224,7 +2229,7 @@ async function boot(){
  if(AB&&AB.migrateOut&&location.protocol==='file:'&&location.hash==='#migrate'){const {arc,...rest}=st;AB.migrateOut((arc||[]).length?JSON.stringify({app:'mo3id',version:1,items:arc,settings:rest}):'');return}
  if(AB&&AB.migrateIn&&!st.arc.length){const t=AB.migrateIn();if(t){try{const j=JSON.parse(t);Object.assign(st,j.settings||{});st.arc=[];(j.items||[]).forEach(it=>{st.arc.push(it);arcPut(it)});save();AB.migrateDone();setTimeout(()=>AB.reload(),1200);return}catch(e){}}}
  const b64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-GRADE.init({esc,D,T,bar,wire,items:()=>st.arc,delItem:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},subj:()=>st.subj,goStudents:id=>goStudents(id),save:it=>putArc(it),rosters:()=>st.arc.filter(x=>x.kind==='roster'),saveRoster:ro=>putArc(ro),delRoster:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},back:r=>{if(MODE==='grade'){$('#out').innerHTML='';gradeHome();$('#p-grade').scrollIntoView({behavior:'smooth'})}else show(r)},
+GRADE.init({esc,D,T,bar,wire,exLabel:r=>exLabel(r),items:()=>st.arc,delItem:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},subj:()=>st.subj,goStudents:id=>goStudents(id),save:it=>putArc(it),rosters:()=>st.arc.filter(x=>x.kind==='roster'),saveRoster:ro=>putArc(ro),delRoster:id=>{st.arc=st.arc.filter(x=>x.id!==id);arcDel(id)},back:r=>{if(MODE==='grade'){$('#out').innerHTML='';gradeHome();$('#p-grade').scrollIntoView({behavior:'smooth'})}else show(r)},
  saveBin:async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.saveFileB64){AndroidBridge.saveFileB64(name,blob.type,await b64(blob));return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},
  shareBin:(window.AndroidBridge&&AndroidBridge.shareFileB64)||(navigator.canShare&&(()=>{try{return navigator.canShare({files:[new File(['x'],'a.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]})}catch(e){return false}})())?async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.shareFileB64){AndroidBridge.shareFileB64(name,blob.type,await b64(blob));return}await navigator.share({files:[new File([blob],name,{type:blob.type})],title:name})}:undefined,
  downloadCSV:(name,text)=>{if(window.AndroidBridge&&AndroidBridge.saveFileType){AndroidBridge.saveFileType(name,'text/csv',text);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}});
