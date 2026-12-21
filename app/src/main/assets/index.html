@@ -250,18 +250,18 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
 
  <div class="card panel" id="p-arch" hidden>
   <div class="row" style="margin-top:0"><button class="go" id="recB" style="margin:0">الطلاب والدرجات وتقارير أولياء الأمور</button></div>
-  <p class="hint" id="bkInfoSt" style="margin:8px 0"></p>
+  <div hidden><p class="hint" id="bkInfoSt" style="margin:8px 0"></p>
   <div id="updBox" hidden class="updbox"><div class="row" style="margin:0"><span id="updVer" class="hint"></span><button class="ghost" id="updB" style="margin:0">تحقق من التحديثات</button></div><p class="hint" id="updSt" style="margin:6px 0 0"></p>
    <details style="margin-top:6px"><summary class="hint">رابط التحديثات (للمتقدمين)</summary><div class="row"><input id="updUrl" dir="ltr" placeholder="https://..../update/" style="flex:1 1 240px"><button class="ghost" id="updUrlB">احفظ الرابط</button></div></details></div>
   <div class="row" style="margin-top:0">
    <label class="ghost" for="impF" style="margin:0;color:var(--ink);font-size:16px;cursor:pointer;border-radius:12px;display:flex;align-items:center;min-height:44px">استرجاع من نسخة احتياطية / استيراد ملف أرشيف</label>
    <input type="file" id="impF" accept=".json,application/json" hidden>
    <button class="ghost" id="expB">تصدير الأرشيف إلى ملف</button>
-  </div>
-  <p class="hint" id="aSt" style="margin:10px 0">حضّر في البيت بالنسخة الأونلاين، صدّر الأرشيف إلى ملف، وانقله بفلاشة واستورده هنا. كل ما في الأرشيف يُفتح ويُطبع بدون إنترنت، لأي مادة.</p>
+  </div></div>
+  <p class="hint" id="aSt" style="margin:10px 0"></p>
   <div class="row" style="margin-top:0"><input id="aQ" placeholder="ابحث في الأرشيف…" style="flex:1 1 220px"><select id="aK" style="flex:0 1 180px"><option value="">الكل</option><option value="plan">خطط المحاضرات</option><option value="qs">أوراق الأسئلة</option></select></div>
-  <p class="hint" id="dbSt" style="margin-top:8px"></p>
-  <div id="trashBox" class="trashbox"></div>
+  <p class="hint" id="dbSt" hidden></p>
+  <div id="trashBox" class="trashbox" hidden></div>
   <div id="aList" style="margin-top:6px"></div>
  </div>
 
@@ -706,7 +706,7 @@ const RX_SEM2=/(الجزء الثاني|الفصل الدراسي الثاني|�
 /* ---------- contents ---------- */
 const NUM='[0-9\u0660-\u0669\u06F0-\u06F9]';
 function cleanName(n){return clean(n).replace(/ا([أإآ])ل/g,'ال$1').replace(/(^|[^0-9\u0660-\u0669٫.,])([0\u0660][0-9\u0660-\u0669]+)(?![0-9\u0660-\u0669٫.,])/g,(m,a,n)=>a+[...n].reverse().join('')).replace(new RegExp('^\\s*[\\[(]?'+NUM+'{1,2}\\s*[-–.]\\s*'+NUM+'{1,2}[\\])]?\\s*'),'').replace(new RegExp('^\\s*'+NUM+'{1,3}\\s*[-–.)]\\s+'),'')
- .replace(new RegExp('(?<![0-9\u0660-\u0669\u06F0-\u06F9])[\\s.…_ـ\\-–]*'+NUM+'{1,3}\\s*$'),'').replace(/[.…_]{2,}/g,' ').replace(/\s+/g,' ').replace(/[\s:،,.\-–]+$/,'').trim()}
+ .replace(new RegExp('(?<![0-9\u0660-\u0669\u06F0-\u06F9])[\\s.…_ـ\\-–]*'+NUM+'{1,3}\\s*$'),'').replace(/[.…_]{2,}/g,' ').replace(/\s+/g,' ').replace(/[\s:،,.\-–]+$/,'').replace(new RegExp('(حتى|إلى|الى|من)\\s+'+NUM+'{1,3}\\s+('+NUM+'{3,})(?!'+NUM+')','g'),'$1 $2').trim()}
 /* فهرس المحتويات: أسطر «عنوان … رقم الصفحة» وأرقامها تتزايد */
 function tocDetect(lines){
  const head=lines.slice(0,Math.max(60,Math.round(lines.length*.2))),E=[],ux=/^(الوحدة|الوحده|الفصل|الباب)\s/,keep=/^(من|إلى|الى|حتى|ضمن|جدول)$/;
@@ -1720,6 +1720,7 @@ function secSelect(ro,cur,cls,withAll){const esc=E.esc,ss=secsOf(ro);if(cur&&cur
 /* «+ شعبة جديدة…»: خانة صغيرة يم القائمة تكتب بيها اسم الشعبة */
 function secNew(sel,cb){const box=document.createElement('span');box.className='secnew';box.innerHTML='<input placeholder="اسم الشعبة، مثلاً ج" style="width:130px"><button class="go" type="button" style="margin:0">تمام</button>';sel.after(box);sel.hidden=true;const i=box.querySelector('input');i.focus();
  const ok=()=>{const v=i.value.trim().slice(0,12);box.remove();sel.hidden=false;if(v){let ro=null;try{ro=sel.closest&&sel.closest('.gwho')?rosterOf():E.rosters().find(x=>x.id===RECRO)}catch(e){}if(ro){ro.secs=[...new Set((ro.secs||[]).concat([v]))];E.saveRoster(ro)}}cb(v||null)};box.querySelector('button').onclick=e=>{e.stopPropagation();ok()};i.onkeydown=e=>{if(e.key==='Enter')ok()};i.onclick=e=>e.stopPropagation()}
+const colNm=(t,x)=>{t=String(t||'');const sb=String(x&&x.subj||'').trim();t=t.replace(/^(امتحان|اختبار|أسئلة)\s+/,'');if(sb){t=t.replace(new RegExp('^(امتحان|اختبار)?\\s*'+sb.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[—\\-–:]\\s*'),'')}return t.trim()||String(x&&x.title||'')};
 const shortName=t=>{t=String(t).replace(/…$/,'').trim();if(t.length<=30)return t;const k=t.indexOf('،');if(k>=8&&k<=30)return t.slice(0,k)+' …';const w=t.slice(0,30).lastIndexOf(' ');return t.slice(0,w>12?w:30)+' …'};
 const fmtDate=t=>{try{return E.D(new Date(t).toLocaleDateString('en-GB'))}catch(e){return ''}};
 function examsOf(ro){return (E.items?E.items():[]).filter(x=>x.kind==='qs'&&x.grading&&x.grading.roster===ro.id&&Object.keys(x.grading.res||{}).length)
@@ -1845,7 +1846,7 @@ function studentsTab(el){
   let trend='';if(pcts.length>=2){const last=pcts[pcts.length-1],prev=pcts.slice(0,-1).reduce((a,b)=>a+b,0)/(pcts.length-1);trend=last-prev>=8?'up':last-prev<=-8?'down':'flat'}
   return {s,rc:{list,avg,trend,grade:avg==null?'':avg>=90?'ممتاز':avg>=80?'جيد جداً':avg>=70?'جيد':avg>=60?'متوسط':avg>=50?'مقبول':'ضعيف'}}});
  h+=`<h3 style="margin:14px 0 6px">الدرجات${SUBJF?' — '+esc(SUBJF):''}${SECF?' — شعبة '+esc(SECF):''}</h3><p class="hint" style="margin:0 0 6px">اكتب الدرجة بالخانة مباشرة، أو صحّح بالكاميرا من «تصحيح الأوراق» بنفس القسم. اضغط على اسم الطالب لسجله وتقريره.</p>
- <div class="scroll"><table class="gtab rmat"><thead><tr><th>الطالب</th>${ex.map((e,i)=>`<th>${esc(e.name)}<br><span class="hint">من ${D(e.max)}${e.x.kind==='mark'?` · <button class="ghost scdel" data-cdel="${esc(e.x.id)}" title="حذف العمود">✕</button>`:''}</span></th>`).join('')}<th>المعدل</th><th>الاتجاه</th></tr></thead><tbody>
+ <div class="scroll"><table class="gtab rmat"><thead><tr><th>الطالب</th>${ex.map((e,i)=>`<th title="${esc(e.full)}">${esc(e.name)}<br><span class="hint">من ${D(e.max)}${e.x.kind==='mark'?` · <button class="ghost scdel" data-cdel="${esc(e.x.id)}" title="حذف العمود">✕</button>`:''}</span></th>`).join('')}<th>المعدل</th><th>الاتجاه</th></tr></thead><tbody>
  ${recs.map(({s,rc})=>`<tr><td class="sname" data-s="${s.sid}"><b>${esc(s.name)}</b></td>${ex.map((e,k)=>{const sc=gsc(e.x,resOf(e.x,s.sid));return `<td class="${sc&&sc.pct<50?'err':''}"><input class="rc" inputmode="decimal" data-e="${k}" data-s="${s.sid}" value="${sc?r1(sc.tot):''}" aria-label="درجة ${esc(s.name)} في ${esc(e.name)}"></td>`}).join('')}<td><b>${rc.avg==null?'—':D(rc.avg)+'٪'}</b></td><td class="tr-${rc.trend||'none'}">${TRW[rc.trend]}</td></tr><tr data-d="${s.sid}" hidden><td colspan="${ex.length+3}"></td></tr>`).join('')}</tbody></table></div>
  <div class="row"><input id="sColN" placeholder="عمود درجات جديد، مثلاً: شفوي، امتحان يومي" style="flex:2 1 200px"><select id="sColM" style="flex:0 1 110px"><option value="10">من ${D(10)}</option><option value="20">من ${D(20)}</option><option value="100">من ${D(100)}</option></select><select id="sColK" style="flex:0 1 170px"><option value="">${esc(E.semName?E.semName():'الفصل الحالي')}</option><option value="mid">امتحان نصف السنة</option></select><button class="ghost" id="sColB">أضف عمود</button></div>
  ${annualHTML(ro,recs,ex)}<div class="row"><button class="go" id="rAll" ${ex.length?'':'disabled'}>تقارير كل الطلاب (طباعة / PDF)</button><button class="ghost" id="rXl" ${ex.length?'':'disabled'}>سجل الدرجات Excel</button><span class="hint" id="rSt"></span></div>`;
@@ -1902,7 +1903,7 @@ function annualHTML(ro,recs,ex){if(!ex.length||!recs.length)return '';const D=E.
  <p class="hint" style="margin:6px 0">البرنامج يحسبه بروحه من كل الدرجات اللي فوق. العمود اللي اسمه «نصف السنة» (أو تختاره «امتحان نصف السنة» وقت ما تضيفه) يحسب كامتحان نصف السنة، والباقي حسب الفصل اللي انسوّى بيه.</p>
  <div class="scroll"><table class="gtab"><thead><tr><th>الطالب</th><th>الفصل الأول</th><th>نصف السنة</th><th>الفصل الثاني</th><th>السعي السنوي</th></tr></thead><tbody>${recs.map(({s})=>{const a=annualOf(s,ex);return `<tr><td>${esc(s.name)}</td><td>${f(a.s1)}</td><td>${f(a.m)}</td><td>${f(a.s2)}</td><td><b class="${a.y!=null&&a.y<50?'err':''}">${f(a.y)}</b></td></tr>`}).join('')}</tbody></table></div></details>`}
 function examsOf2(ro){return (E.items?E.items():[]).filter(x=>(x.kind==='qs'&&x.grading&&x.grading.roster===ro.id)||(x.kind==='mark'&&x.roster===ro.id))
- .map(x=>{const rs=x.kind==='mark'?[]:Object.values(x.grading.res||{});return {x,at:rs.length?Math.min(...rs.map(r=>r.at||x.created||0)):(x.created||0),name:shortName(x.kind==='mark'?x.title:(scopeOf(x)||x.title||'')),max:x.kind==='mark'?(+x.max||10):scaleOf(x)}}).sort((a,b)=>a.at-b.at)}
+ .map(x=>{const rs=x.kind==='mark'?[]:Object.values(x.grading.res||{});return {x,at:rs.length?Math.min(...rs.map(r=>r.at||x.created||0)):(x.created||0),name:shortName(colNm(x.kind==='mark'?x.title:(scopeOf(x)||x.title||''),x)),full:x.title||'',max:x.kind==='mark'?(+x.max||10):scaleOf(x)}}).sort((a,b)=>a.at-b.at)}
 const STUCSS=`.gask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl}
 .gaskb{background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}.gaskb p{margin:0 0 16px;font-size:17px;line-height:1.6}
 .gaskr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gaskr button{min-height:48px;font-size:17px;border-radius:12px;border:1px solid var(--line,#ccc);font-family:inherit;cursor:pointer}.gaskok{background:#c0392b;color:#fff;border-color:#c0392b!important}.gaskno{background:transparent;color:inherit}
@@ -2287,7 +2288,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 03:40';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 03:51';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
@@ -2499,11 +2500,11 @@ function renderBook(){
  if(b){$('#bkTx').value=(b.cur&&b.cur[st.sem])||'';$('#bkPrev').textContent=bookText(b).slice(0,5000)||'—'}
  /* توزيع الوحدات على الفصلين الدراسيين */
  const allU=b?['1','2'].flatMap(n=>String((b.cur||{})[n]||'').split('\n').map(l=>l.trim()).filter(Boolean)):[];
- $('#bkSplitRow').hidden=allU.length<2;if(allU.length>=2){const c1=String((b.cur||{})['1']||'').split('\n').filter(l=>l.trim()).length;$('#bkSplit').innerHTML=allU.map((l,i)=>`<option value="${i}" ${i===c1?'selected':''}>${esc(D(l.split(':')[0]))}</option>`).join('')+`<option value="${allU.length}" ${c1>=allU.length?'selected':''}>— كل الوحدات للفصل الدراسي الأول —</option>`}
+ $('#bkSplitRow').hidden=allU.length<2;if(allU.length>=2){const c1=String((b.cur||{})['1']||'').split('\n').filter(l=>l.trim()).length;$('#bkSplit').innerHTML=allU.map((l,i)=>`<option value="${i}" ${i===c1?'selected':''}>${esc((s=>s.length>45?s.slice(0,45)+'…':s)(D(((l.split(':')[0]||'').trim())||l.trim())))}</option>`).join('')+`<option value="${allU.length}" ${c1>=allU.length?'selected':''}>— كل الوحدات للفصل الدراسي الأول —</option>`}
  /* جودة نص الكتاب: إذا مخربط ننصح بالقراءة كصور */
  const bad=b?(b.files||[]).filter(f=>!f.ocr&&BOOKREAD.quality(f.text).bad):[];
  $('#bkWarn').innerHTML=bad.length?`<div class="bkwarn"><b>نص الكتاب «${esc(bad[0].name)}» مقروء بشكل غير سليم</b> (كلمات ملصوقة أو حروف مبدّلة)، فالأسئلة ممكن تطلع مخربطة. الحل: اقرأه كصور. احذفه، وفعّل «الكتاب مصوّر (اقرأه كصور)»، وحدد صفحات الفصل الدراسي اللي تحتاجه، وارفعه مرة ثانية.</div>`:'';
- const dg=$('#bkDiag');if(b&&usingBook()){const T=semTopics(),c=x=>T.filter(t=>t.how===x).length;dg.innerHTML=`<span class="hint" style="border:0;background:none;padding:3px 0">نص الدروس بالكتاب: ${D(c('exact')+c('fuzzy'))} ✓، ${D(c('approx'))} تقريبي ≈${c('none')?'، '+D(c('none'))+' ما انلگى ✗':''}</span>`+T.map(t=>`<span class="${t.how==='exact'||t.how==='fuzzy'?'ok':t.how==='approx'?'ap':'no'}" title="${esc(String(t.text||'').slice(0,160))}">${t.how==='exact'||t.how==='fuzzy'?'✓':t.how==='approx'?'≈':'✗'} ${esc(t.name)}</span>`).join('')}else dg.innerHTML='';
+ const dg=$('#bkDiag');if(b&&usingBook()){const T=semTopics(),c=x=>T.filter(t=>t.how===x).length;dg.innerHTML=`<span class="hint" style="border:0;background:none;padding:3px 0">نص الدروس بالكتاب: ${D(c('exact')+c('fuzzy'))} ✓، ${D(c('approx'))} تقريبي ≈${c('none')?'، '+D(c('none'))+' ما انلگى ✗':''}</span>`+T.map(t=>`<span class="${t.how==='exact'||t.how==='fuzzy'?'ok':t.how==='approx'?'ap':'no'}" title="${esc(String(t.text||'').slice(0,160))}">${t.how==='exact'||t.how==='fuzzy'?'✓':t.how==='approx'?'≈':'✗'} ${esc(D(t.name))}</span>`).join('')}else dg.innerHTML='';
  $('#bkCurSt').textContent=b&&!usingBook()?(isMath()?'ما بيه دروس لهذا الفصل بعد، فالبرنامج يستعمل دروس الرياضيات المدمجة.':'اكتب الدروس أو استخرجها من الكتاب حتى تشتغل الخطط والأسئلة.'):'';
  if(!b)bst(isMath()?'بدون كتاب، يستعمل البرنامج دروس رياضيات الصف الثالث المدمجة.':'ارفع كتاب '+(st.subj||'المادة')+' حتى يشتغل البرنامج عليه.');
 }
