@@ -248,7 +248,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
 
  <div class="card panel" id="p-arch" hidden>
   <div class="row" style="margin-top:0"><button class="go" id="recB" style="margin:0">الطلاب والدرجات وتقارير أولياء الأمور</button></div>
-  <p class="hint" id="bkSt" style="margin:8px 0"></p>
+  <p class="hint" id="bkInfoSt" style="margin:8px 0"></p>
   <div id="updBox" hidden class="updbox"><div class="row" style="margin:0"><span id="updVer" class="hint"></span><button class="ghost" id="updB" style="margin:0">تحقق من التحديثات</button></div><p class="hint" id="updSt" style="margin:6px 0 0"></p>
    <details style="margin-top:6px"><summary class="hint">رابط التحديثات (للمتقدمين)</summary><div class="row"><input id="updUrl" dir="ltr" placeholder="https://..../update/" style="flex:1 1 240px"><button class="ghost" id="updUrlB">احفظ الرابط</button></div></details></div>
   <div class="row" style="margin-top:0">
@@ -2247,12 +2247,12 @@ $('#impF').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   items.forEach(it=>{if(it&&it.id&&(it.kind==='plan'||it.kind==='qs'||it.kind==='roster'||it.kind==='book'||it.kind==='mark')){const i=st.arc.findIndex(x=>x.id===it.id);if(i>=0)st.arc[i]=it;else st.arc.push(it);arcPut(it);n++}});
   TCACHE.k=null;renderBook();loadUI();renderArc();planInfo();setSt('#aSt',`تم استيراد ${D(n)} عنصر إلى الأرشيف.`,'ok')}catch(err){setSt('#aSt','الملف غير صالح. صدّره من زر «تصدير الأرشيف» في النسخة الأونلاين.','err')}});
 const backupJSON=()=>JSON.stringify({app:'mo3id',version:1,items:st.arc});
-function bkInfo(){const el=$('#bkSt');if(!el)return;const t=st.lastBackup,graded=st.arc.some(x=>x.grading&&Object.keys(x.grading.res||{}).length),days=t?Math.floor((Date.now()-t)/864e5):null;
+function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,graded=st.arc.some(x=>x.grading&&Object.keys(x.grading.res||{}).length),days=t?Math.floor((Date.now()-t)/864e5):null;
  if(window.AndroidBridge&&AndroidBridge.autoBackup){el.className='hint ok';el.textContent=t?`النسخة الاحتياطية التلقائية محدّثة (${days?'قبل '+D(days)+' يوم':'اليوم'}) بمجلد التنزيلات/Mo3id.`:'النسخة الاحتياطية التلقائية تنحفظ بمجلد التنزيلات/Mo3id بعد أي تعديل.';return}
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 03:01';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 03:07';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
@@ -2260,7 +2260,9 @@ function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent
   const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});
   await fetch(location.href.split('#')[0],{cache:'reload'}).catch(()=>{});
   t.className='ok';t.textContent=(v?'آخر إصدار '+D(v)+'. ':'')+'أحدّث الصفحة…';setTimeout(()=>location.reload(),700)}catch(e){t.className='err';t.textContent='ما گدرت أتحقق، تأكد من الإنترنت.'}}}
-function updInit(){updTopInit();const AB=window.AndroidBridge;if(!AB||!AB.appInfo)return;let i={};try{i=JSON.parse(AB.appInfo())}catch(e){}
+/* بالتطبيق: نافذة اختيار الملفات تاخذ أول نوع بس، فـ«.pdf,.docx,…» چانت تطلع صور بس. نخليها كل الملفات والبرنامج يفحص النوع */
+function fixPickers(){if(!window.AndroidBridge)return;document.querySelectorAll('input[type=file]:not([capture])').forEach(i=>{if(i.accept&&i.accept!=='*/*'&&!/^image\/\*$/.test(i.accept)){i.dataset.acc=i.accept;i.accept='*/*'}})}
+function updInit(){updTopInit();fixPickers();const AB=window.AndroidBridge;if(!AB||!AB.appInfo)return;let i={};try{i=JSON.parse(AB.appInfo())}catch(e){}
  $('#updBox').hidden=false;$('#updVer').textContent=`إصدار البرنامج: ${D(i.web||0)} · إصدار التطبيق: ${D(i.apk||0)}`;$('#updUrl').value=i.url||'';
  $('#updB').onclick=()=>{setSt('#updSt','أتحقق…');AB.checkUpdate()};
  /* نتحقق بصمت كل ما يرجع المعلم للبرنامج (مرة كل ١٥ دقيقة) */
