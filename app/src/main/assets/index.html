@@ -1198,8 +1198,11 @@ function findMarkers(G,w,h,o={}){
 }
 function solve(A){const n=8;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];if(Math.abs(A[c][c])<1e-12)return null;for(let r=0;r<n;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}return A.map((row,i)=>row[n]/row[i])}
 function homog(src,dst){const A=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y,u]);A.push([0,0,0,x,y,1,-v*x,-v*y,v])}const h=solve(A);if(!h)return null;return (x,y)=>{const d=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]}}
-function meanAt(S,H,x,y,rmm){const [cx,cy]=H(x,y),[ex,ey]=H(x+rmm,y),rad=Math.max(1.5,Math.hypot(ex-cx,ey-cy));let s=0,n=0;const R2=rad*rad;
- for(let yy=Math.floor(cy-rad);yy<=Math.ceil(cy+rad);yy++)for(let xx=Math.floor(cx-rad);xx<=Math.ceil(cx+rad);xx++){if(xx<0||yy<0||xx>=S.w||yy>=S.h)continue;if((xx-cx)**2+(yy-cy)**2>R2)continue;s+=S.G[yy*S.w+xx];n++}return n?s/n:255}
+function meanAt(S,H,x,y,rmm){const [cx,cy]=H(x,y),[ex,ey]=H(x+rmm,y);
+ /* مربعات غلط (مو الشريط) تعطي تحويل مشوّه ونصف قطر ضخم: هذا اللي چان يعلّگ الكاميرا */
+ if(!isFinite(cx)||!isFinite(cy)||!isFinite(ex)||!isFinite(ey))return 255;const rad=Math.min(Math.max(1.5,Math.hypot(ex-cx,ey-cy)),Math.max(8,Math.max(S.w,S.h)*.03));let s=0,n=0;const R2=rad*rad;
+ const ya=Math.max(0,Math.floor(cy-rad)),yb=Math.min(S.h-1,Math.ceil(cy+rad)),xa=Math.max(0,Math.floor(cx-rad)),xb=Math.min(S.w-1,Math.ceil(cx+rad));
+ for(let yy=ya;yy<=yb;yy++)for(let xx=xa;xx<=xb;xx++){if((xx-cx)**2+(yy-cy)**2>R2)continue;s+=S.G[yy*S.w+xx];n++}return n?s/n:255}
 async function scanFile(file,r){
  const S=await loadGray(file),MS=findMarkers(S.G,S.w,S.h);if(!MS.length)return {err:'لم أجد المربعات السوداء الأربعة في زوايا الورقة. صوّر الورقة كاملة ومستوية وبإضاءة جيدة.'};
  const C=[L.MK[0],L.MK[1],L.MK[3],L.MK[2]];let H=null,id=null;
@@ -2312,7 +2315,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 13:14';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 13:41';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
