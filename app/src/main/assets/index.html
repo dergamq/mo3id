@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script>try{var t=localStorage.getItem('mo3id-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<head><script>try{var t=localStorage.getItem('mo3id-theme');if(t)document.documentElement.dataset.theme=t;var z=localStorage.getItem('mo3id-fz');if(z)document.documentElement.style.setProperty('--fz',z)}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f3d34">
@@ -161,6 +161,9 @@ html[data-theme=light] .gtab th{background:#eef0f3;color:var(--ink)}
 html[data-theme=light] .secbar button.on{background:#1c1f22;border-color:#1c1f22;color:#fff}
 html[data-theme=dark] .secbar button.on,html[data-theme=gray] .secbar button.on{background:var(--yel);border-color:var(--yel);color:#1b2420}
 html[data-theme=dark] .gtab th{background:#24282c}
+html[data-theme=dark] .tabs button[aria-selected=true],html[data-theme=gray] .tabs button[aria-selected=true]{background:var(--yel);border-color:var(--yel);color:#1b2420}
+html[data-theme=light] .tabs button[aria-selected=true]{background:#1c1f22;border-color:#1c1f22;color:#fff}
+header,body>.wrap{zoom:var(--fz,1)}
 .secbar button{color:inherit}
 }
 /* الأزرار: نفس الشكل بكل مكان، وتستجيب للدوس */
@@ -174,6 +177,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .thopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .thopts button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:0}
 .thopts button[aria-pressed=true]{border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,216,74,.35)}
+.fzopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.fzopts button{margin:0;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:52px}.fzopts button[aria-pressed=true]{border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,216,74,.35)}
 .thsw{display:flex;width:100%;height:46px;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.15)}
 .thsw i{flex:1}
 
@@ -2192,7 +2196,10 @@ function sheetOpen(title,fill){const ov=document.createElement('div');ov.classNa
  const close=()=>ov.remove();ov.querySelector('[data-x]').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};fill(ov.querySelector('.gsheetc'),close);return ov}
 const THEMES=[['','الأصلي (السبورة)',['#1f3d34','#f6f3ea','#ffd84a']],['light','أبيض',['#ffffff','#f5f6f7','#ffd84a']],['gray','رمادي',['#3c4043','#e8eaed','#ffd84a']],['dark','داكن',['#0a0b0c','#1b1e21','#ffd84a']]];
 function setTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{localStorage.setItem('mo3id-theme',t)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#0a0b0c':t==='light'?'#ffffff':t==='gray'?'#3c4043':'#1f3d34'}
-function themeTop(){sheetOpen('المظهر',(c,close)=>{const cur=document.documentElement.dataset.theme||'';c.innerHTML=`<div class="thopts">${THEMES.map(([k,n,cl])=>`<button type="button" data-th="${k}" aria-pressed="${k===cur}"><span class="thsw">${cl.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${n}</b></button>`).join('')}</div><p class="hint" style="margin:10px 0 0">المظهر للشاشة بس. الأوراق المطبوعة تبقى بيضاء.</p>`;
+const FZ=[['0.9','صغير'],['1','عادي'],['1.12','كبير'],['1.25','كبير جداً']];const curFz=()=>{try{return localStorage.getItem('mo3id-fz')||'1'}catch(e){return '1'}};
+function setFz(v){document.documentElement.style.setProperty('--fz',v);try{localStorage.setItem('mo3id-fz',v)}catch(e){}}
+function themeTop(){sheetOpen('المظهر',(c,close)=>{const cur=document.documentElement.dataset.theme||'';c.innerHTML=`<div class="thopts">${THEMES.map(([k,n,cl])=>`<button type="button" data-th="${k}" aria-pressed="${k===cur}"><span class="thsw">${cl.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${n}</b></button>`).join('')}</div><h3 style="margin:16px 0 8px;font-size:17px">حجم الخط</h3><div class="fzopts">${FZ.map(([v,n])=>`<button type="button" data-fz="${v}" aria-pressed="${v===curFz()}" style="font-size:${Math.round(16*v)}px">${n}</button>`).join('')}</div><p class="hint" style="margin:10px 0 0">المظهر وحجم الخط للشاشة بس. الأوراق المطبوعة تبقى بيضاء وبحجمها.</p>`;
+ c.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{setFz(b.dataset.fz);c.querySelectorAll('[data-fz]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
  c.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);c.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))})})}
 function trashTop(){sheetOpen('سلة المحذوفات',c=>{c.innerHTML='<div id="trashBox2"></div>';renderTrash(c.querySelector('#trashBox2'),true)})}
 function backupTop(){sheetOpen('النسخة الاحتياطية',(c,close)=>{const t=st.lastBackup,days=t?Math.floor((Date.now()-t)/864e5):null,app=!!(window.AndroidBridge&&AndroidBridge.autoBackup);
@@ -2382,7 +2389,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 21:37';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 21:52';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
