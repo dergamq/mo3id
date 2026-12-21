@@ -293,6 +293,41 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setUpdateUrl(String u) { sp.edit().putString("updateUrl", u == null ? "" : u.trim()).apply(); }
 
+        /** ينزّل نسخة التطبيق الجديدة داخل التطبيق ويفتح شاشة التثبيت مباشرة (بدون المتصفح) */
+        @JavascriptInterface
+        public void installApk(final String u) {
+            if (u == null || !u.startsWith("https://")) return;
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                js("{apkst:'perm'}");
+                runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { js("{apkst:'permfail'}"); } });
+                return;
+            }
+            if (Build.VERSION.SDK_INT < 29) { openUrl(u); return; }
+            js("{apkst:'dl'}");
+            new Thread(() -> {
+                try {
+                    byte[] b = httpGet(u);
+                    if (b.length < 100000) throw new Exception("small");
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, "mo3id-" + System.currentTimeMillis() + ".apk");
+                    cv.put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive");
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, "Download/Mo3id");
+                    final Uri f = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (f == null) throw new Exception("insert");
+                    try (OutputStream os = getContentResolver().openOutputStream(f)) { if (os == null) throw new Exception("stream"); os.write(b); }
+                    runOnUiThread(() -> {
+                        try {
+                            Intent i = new Intent(Intent.ACTION_VIEW);
+                            i.setDataAndType(f, "application/vnd.android.package-archive");
+                            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(i);
+                            js("{apkst:'open'}");
+                        } catch (Exception e) { js("{apkst:'fail'}"); }
+                    });
+                } catch (Exception e) { js("{apkst:'fail'}"); }
+            }).start();
+        }
+
         @JavascriptInterface
         public void openUrl(final String u) {
             if (u == null || !u.startsWith("https://")) return;
