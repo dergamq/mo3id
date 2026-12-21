@@ -135,7 +135,8 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 @media (max-width:520px){.modes button{padding:10px 12px}.modes button b{font-size:16px}}
 #p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gext{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:4px}.gext textarea,.gext input{width:100%;box-sizing:border-box}.gex.new{border-color:#1f8f4e;box-shadow:0 0 0 3px rgba(31,143,78,.2)}
 .bkw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid #e0a800;background:#fff7d6;color:#5a4300;border-radius:12px;padding:10px 12px;margin:0 0 10px}.bkw button{margin:0}
-.tri{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.trashbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.trashbox summary{cursor:pointer}
+.tri{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.subjask{margin-top:12px;border:2px solid #e0a800;background:#fff7d6;border-radius:12px;padding:12px}.subjask .chips{display:flex;flex-wrap:wrap;gap:8px}.subjask button{margin:0}
+.trashbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.trashbox summary{cursor:pointer}
 .gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
 @media print{.modes,.updtop,#p-grade{display:none!important}}
 .updtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 14px}.updtop button{background:transparent;border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;margin:0}.updtop span{color:#ffe89a;font-size:14px}.updtop span.err{color:#ffb3a8}
@@ -240,9 +241,9 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
  </div>
 
  <div class="card panel" id="p-models" hidden>
-  <p class="hint" style="margin-bottom:10px">خطتان مكتوبتان بالكامل كنموذج: تسلسل الأفكار من المحسوس إلى المجرد، وما يُكتب على السبورة، والأخطاء الشائعة، وأسئلة امتحانية.</p>
-  <div class="chips" id="mList"></div>
-  <label style="margin-top:12px">أو نماذج كاملة لأي دروس تختارها:</label><div id="mScopeBox"></div><div class="row"><button class="go" id="mShow">اعرض النماذج</button><span class="hint" id="mSt"></span></div>
+  <div id="mMath"><p class="hint" style="margin-bottom:10px">خطتان مكتوبتان بالكامل كنموذج: تسلسل الأفكار من المحسوس إلى المجرد، وما يُكتب على السبورة، والأخطاء الشائعة، وأسئلة امتحانية.</p>
+  <div class="chips" id="mList"></div></div>
+  <label style="margin-top:12px" id="mAnyL">أو نماذج كاملة لأي دروس تختارها:</label><div id="mScopeBox"></div><div class="row"><button class="go" id="mShow">اعرض النماذج</button><span class="hint" id="mSt"></span></div>
  </div>
 
 
@@ -2106,6 +2107,16 @@ const nextDay=iso=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+1);retu
 function dates(start,n){const out=[],d=new Date(start+'T00:00'),ok=st.days.length?st.days:[0,1,2,3,4];if(isNaN(d))return Array(n).fill({date:'',iso:''});while(out.length<n){if(ok.includes(d.getDay()))out.push({date:fmtD(d),iso:isoOf(d)});d.setDate(d.getDate()+1)}return out}
 const hashS=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))|0;return (h>>>0).toString(36)};
 const isMath=()=>/رياضيات/.test(st.subj||'');
+/* الكتاب المرفوع يبين من مادة غير المادة المختارة؟ (مثلاً كتاب قراءة والمادة رياضيات) نسأل المعلم وننقله */
+function subjCheck(b){if(!b||b.subjOk||!(b.files||[]).length)return;const t=(b.files||[]).map(f=>f.text||'').join(' ').slice(0,60000),ar=(t.match(/[\u0621-\u064A]/g)||[]).length,en=(t.match(/[A-Za-z]/g)||[]).length,dg=(t.match(/[0-9\u0660-\u0669]/g)||[]).length,ops=(t.match(/[+\u2212\u00D7\u00F7=]/g)||[]).length,tot=ar+en+dg||1;
+ const looksMath=(dg+ops*3)/tot>.06,looksEn=en>ar*1.5,m=isMath();let sug=null;
+ if(m&&!looksMath)sug=looksEn?'اللغة الإنجليزية':(/حرف|القراءة|نشيد|المحادثة|الإملاء|الخط/.test(t)?'اللغة العربية':'');else if(!m&&looksMath&&!looksEn)sug='الرياضيات';else if(!m&&looksEn&&!/إنجليزي|انجليزي|English/i.test(st.subj||''))sug='اللغة الإنجليزية';
+ if(sug===null)return;const box=document.createElement('div');box.className='subjask';const opts=[...new Set([sug,'اللغة العربية','اللغة الإنجليزية','العلوم','الاجتماعيات','التربية الإسلامية','الرياضيات'].filter(x=>x&&x!==st.subj))].slice(0,6);
+ box.innerHTML=`<b>هذا الكتاب يبين مو كتاب ${esc(st.subj||'هاي المادة')}. شنو مادته؟</b><p class="hint" style="margin:4px 0">نختار مادته حتى تطلع الخطة والأسئلة والنماذج على نفس المادة.</p><div class="chips">${opts.map(x=>`<button type="button" class="${x===sug?'go':'ghost'}" data-sj="${esc(x)}">${esc(x)}</button>`).join('')}<button type="button" class="ghost" data-sj="">لا، هو ${esc(st.subj||'')}</button></div>`;
+ const old=document.querySelector('.subjask');if(old)old.remove();$('#bookCard').appendChild(box);box.scrollIntoView({behavior:'smooth',block:'center'});
+ box.querySelectorAll('[data-sj]').forEach(x=>x.onclick=()=>{const v=x.dataset.sj;box.remove();if(!v){b.subjOk=true;putArc(b);return}
+  const nb={...b,subj:v,id:'book-'+hashS(v)};const ex=findA(nb.id);if(ex){ex.files=(ex.files||[]).concat(b.files);ex.cur=ex.cur&&Object.keys(ex.cur).length?ex.cur:b.cur;putArc(ex)}else{st.arc.push(nb);putArc(nb)}
+  st.arc=st.arc.filter(y=>y.id!==b.id);arcDel(b.id);st.subj=v;$('#subj').value=v;save();TCACHE.k=null;renderBook();loadUI();setTypes();clearOut();bst('✓ صار الكتاب كتاب '+v+'، والخطة والأسئلة والنماذج تطلع على '+v+'.','ok')})}
 const bkId=()=>'book-'+hashS((st.subj||'').trim());
 const curBook=()=>findA(bkId());
 const bookText=b=>(b.files||[]).map(f=>f.text).join('\n\f\n');
@@ -2137,7 +2148,7 @@ function setTypes(){const m=isMath(),on=m?['calc','fill','word']:['fill','mcq','
  $('#qTypes').innerHTML=Object.keys(TL).map(k=>`<label><input type="checkbox" value="${k}" ${on.includes(k)?'checked':''}>${nm[k]}</label>`).join('')}
 setTypes();
 $('#pDate').value=isoOf(new Date());
-function loadUI(){
+function loadUI(){try{const m=isMath();$('#mMath').hidden=!m;$('#mAnyL').textContent=m?'أو نماذج كاملة لأي دروس تختارها:':'نماذج كاملة لدروس '+(st.subj||'المادة')+' (اختار الدروس):'}catch(e){}
  $$('#sem button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.sem));$('#digits').value=st.digits;
  $('#pStart').innerHTML=units().map(u=>`<optgroup label="${esc(u)}">${semTopics().filter(t=>t.unit===u).map(t=>`<option value="${t.id}">${esc(D(t.name))}</option>`).join('')}</optgroup>`).join('');
  const groups=scopeGroups(),ids=new Set(groups.flatMap(g=>g.items.map(i=>i.id))),key=st.subj+'|'+st.sem;
@@ -2257,7 +2268,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 03:13';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 03:21';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
@@ -2493,7 +2504,7 @@ $('#bkF').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
    putArc(b)}
   if(imgs.length){const t=await ocrImages(imgs);b.files.push({name:imgs.length===1?imgs[0].name:`صور الصفحات (${D(imgs.length)})`,text:t,pages:imgs.length,ocr:true})}
   let msg='';if(!String((b.cur||{})[st.sem]||'').trim())msg=detectInto(b);
-  putArc(b);TCACHE.k=null;bst((STOP?'أُوقفت القراءة وحُفظ ما قُرئ. ':'تمت قراءة الكتاب ✓ ')+msg,'ok');
+  putArc(b);TCACHE.k=null;bst((STOP?'أُوقفت القراءة وحُفظ ما قُرئ. ':'تمت قراءة الكتاب ✓ ')+msg,'ok');setTimeout(()=>subjCheck(b),50);
  }catch(err){bst('تعذّرت القراءة: '+((err&&err.message)||err),'err');if(b.files.length)putArc(b)}
  $('#bkStop').hidden=true;$('#bkF').disabled=false;renderBook();loadUI();clearOut();
 });
@@ -2504,7 +2515,7 @@ $('#bkFiles').addEventListener('click',e=>{const bt=e.target.closest('[data-bk]'
  const b=curBook();b.files.splice(+bt.dataset.bk,1);if(!b.files.length){st.arc=st.arc.filter(x=>x.id!==b.id);arcDel(b.id)}else putArc(b);TCACHE.k=null;renderBook();loadUI();clearOut()});
 $('#bkDetect').addEventListener('click',()=>{const b=curBook();if(!b)return;const m=detectInto(b);if(!m){$('#bkCurSt').textContent='ما لگيت عناوين دروس واضحة بالكتاب. اكتبها بإيدك بالخانة.';return}putArc(b);TCACHE.k=null;renderBook();$('#bkCurSt').textContent=m;loadUI();clearOut()});
 $('#bkTx').addEventListener('change',()=>{const b=curBook();if(!b)return;b.cur=b.cur||{};b.cur[st.sem]=$('#bkTx').value;putArc(b);TCACHE.k=null;renderBook();loadUI();clearOut()});
-$('#subj').addEventListener('change',e=>{const v=e.target.value.trim()||'المادة';if(v===st.subj)return;st.subj=v;save();TCACHE.k=null;renderBook();loadUI();setTypes();clearOut()});
+$('#subj').addEventListener('change',e=>{const v=e.target.value.trim()||'المادة';if(v===st.subj)return;st.subj=v;save();TCACHE.k=null;renderBook();loadUI();setTypes();clearOut();setTimeout(()=>subjCheck(curBook()),300)});
 $('#grade').addEventListener('change',e=>{if(e.target.value.trim()===st.grade)return;st.grade=e.target.value.trim();delete st.qMax;save();$('#qMax').value=String(GRADE.defMax(st.grade))});
 async function boot(){
  if(await IDB.open()){
@@ -2522,7 +2533,7 @@ GRADE.init({esc,D,T,bar,wire,exLabel:r=>exLabel(r),items:()=>st.arc,delItem:id=>
  saveBin:async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.saveFileB64){AndroidBridge.saveFileB64(name,blob.type,await b64(blob));return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},
  shareBin:(window.AndroidBridge&&AndroidBridge.shareFileB64)||(navigator.canShare&&(()=>{try{return navigator.canShare({files:[new File(['x'],'a.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]})}catch(e){return false}})())?async(name,blob)=>{if(window.AndroidBridge&&AndroidBridge.shareFileB64){AndroidBridge.shareFileB64(name,blob.type,await b64(blob));return}await navigator.share({files:[new File([blob],name,{type:blob.type})],title:name})}:undefined,
  downloadCSV:(name,text)=>{if(window.AndroidBridge&&AndroidBridge.saveFileType){AndroidBridge.saveFileType(name,'text/csv',text);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}});
- st.subj=st.subj||'الرياضيات';st.grade=st.grade||'الثالث الابتدائي';$('#subj').value=st.subj;$('#grade').value=st.grade;setTypes();renderBook();
+ st.subj=st.subj||'الرياضيات';st.grade=st.grade||'الثالث الابتدائي';$('#subj').value=st.subj;$('#grade').value=st.grade;setTypes();renderBook();setTimeout(()=>{try{subjCheck(curBook())}catch(e){}},900);
  $('#qMax').value=String(st.qMax||GRADE.defMax(st.grade));$('#qMax').onchange=e=>{st.qMax=+e.target.value;save()};
  dayChips();loadUI();clearOut();updInit();webApp();
 }
