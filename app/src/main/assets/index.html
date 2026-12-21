@@ -136,6 +136,7 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 #p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gext{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:4px}.gext textarea,.gext input{width:100%;box-sizing:border-box}.gex.new{border-color:#1f8f4e;box-shadow:0 0 0 3px rgba(31,143,78,.2)}
 .bkw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid #e0a800;background:#fff7d6;color:#5a4300;border-radius:12px;padding:10px 12px;margin:0 0 10px}.bkw button{margin:0}
 .tri{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.subjask{margin-top:12px;border:2px solid #e0a800;background:#fff7d6;border-radius:12px;padding:12px}.subjask .chips{display:flex;flex-wrap:wrap;gap:8px}.subjask button{margin:0}
+.gsheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:flex-end;justify-content:center;direction:rtl}.gsheetb{background:var(--paper,#f6f1e7);color:var(--ink);width:100%;max-width:640px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 20px}.gsheeth{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:19px}.gsheeth button{margin:0}
 .trashbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.trashbox summary{cursor:pointer}
 .gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
 @media print{.modes,.updtop,#p-grade{display:none!important}}
@@ -150,7 +151,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <button role="tab" data-m="prep" aria-selected="true"><b>تحضير الدروس والأسئلة</b><small>الكتاب، الخطة، الأسئلة، الامتحانات</small></button>
   <button role="tab" data-m="grade" aria-selected="false"><b>تصحيح الأوراق والدرجات</b><small>التصحيح بالكاميرا، إضافة الدرجات، الطلاب</small></button>
  </nav>
- <div class="updtop"><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
+ <div class="updtop"><button id="bkTop" type="button">💾 نسخة احتياطية</button><button id="trTop" type="button">🗑 سلة المحذوفات</button><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
   <h1>مُعِدّ <span>الدروس</span> والأسئلة <span class="badge0">نسخة المدرسة – بدون إنترنت</span></h1>
   <p>خطط محاضرات وأسئلة بأجوبتها من كتاب مادتك، وتصحيح أوراق الطلاب بالكاميرا. كله داخل الجهاز بدون إنترنت.</p>
   <div class="set">
@@ -2095,7 +2096,17 @@ function trashRestore(tid){const t=trashGet(),z=t.find(x=>x.tid===tid);if(!z)ret
  else if(z.type==='student'){const ro=st.arc.find(x=>x.id===z.roster);if(ro){const s2={...z.student};if(ro.students.some(x=>x.sid===s2.sid))s2.sid=Math.max(0,...ro.students.map(x=>x.sid))+1;ro.students.push(s2);arcPut(ro)}}
  else if(z.type==='res'){const ex=st.arc.find(x=>x.id===z.exam);if(ex&&ex.grading){ex.grading.res=ex.grading.res||{};if(!ex.grading.res[z.key])ex.grading.res[z.key]=z.val;else ex.grading.res['x'+Date.now().toString(36)]=z.val;arcPut(ex)}}
  trashSet(t.filter(x=>x.tid!==tid));renderTrash();try{renderArc()}catch(e){}try{if(MODE==='grade')gradeHome()}catch(e){}}
-function renderTrash(){const el=document.getElementById('trashBox');if(!el)return;const t=trashGet(),op=!!el.querySelector('details[open]');
+/* نافذة من الصفحة الرئيسية (سلة المحذوفات / النسخة الاحتياطية) */
+function sheetOpen(title,fill){const ov=document.createElement('div');ov.className='gsheet';ov.innerHTML=`<div class="gsheetb"><div class="gsheeth"><b>${esc(title)}</b><button type="button" class="ghost" data-x>✕ سد</button></div><div class="gsheetc"></div></div>`;document.body.appendChild(ov);
+ const close=()=>ov.remove();ov.querySelector('[data-x]').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};fill(ov.querySelector('.gsheetc'),close);return ov}
+function trashTop(){sheetOpen('سلة المحذوفات',c=>{c.innerHTML='<div id="trashBox2"></div>';renderTrash(c.querySelector('#trashBox2'),true)})}
+function backupTop(){sheetOpen('النسخة الاحتياطية',(c,close)=>{const t=st.lastBackup,days=t?Math.floor((Date.now()-t)/864e5):null,app=!!(window.AndroidBridge&&AndroidBridge.autoBackup);
+ c.innerHTML=`<p class="hint" style="margin:0 0 10px">${app?'التطبيق يحفظ نسخة احتياطية بروحه بعد أي تعديل، بمجلد التنزيلات ← Mo3id بالتلفون.':''} ${t?'آخر نسخة حفظتها بإيدك: '+(days?'قبل '+D(days)+' يوم':'اليوم')+'.':'ما حفظت نسخة بإيدك بعد.'}</p>
+ <div class="row" style="margin:0 0 8px"><button class="go" type="button" data-bk>💾 احفظ نسخة احتياطية الآن</button></div><p class="hint" style="margin:0 0 14px">ينحفظ ملف واحد بيه كل شي: الامتحانات والخطط والطلاب والدرجات. احتفظ بيه بفلاشة أو دزه لنفسك بالواتساب.</p>
+ <div class="row" style="margin:0 0 8px"><button class="ghost" type="button" data-rs>📂 استرجاع من نسخة احتياطية</button></div><p class="hint" style="margin:0">تختار ملف النسخة (أرشيف مُعِدّ الدروس.json)، وكل اللي بيه يرجع للبرنامج. اللي موجود هسه ما ينمسح.</p><p class="hint" data-st style="margin-top:10px"></p>`;
+ c.querySelector('[data-bk]').onclick=()=>{$('#expB').click();c.querySelector('[data-st]').className='hint ok';c.querySelector('[data-st]').textContent='✓ انحفظت النسخة.';try{bkWarn()}catch(e){}};
+ c.querySelector('[data-rs]').onclick=()=>{const f=$('#impF');const h=()=>{f.removeEventListener('change',h);setTimeout(()=>{const m=$('#aSt');c.querySelector('[data-st]').className=m.className;c.querySelector('[data-st]').textContent=m.textContent},600)};f.addEventListener('change',h);f.click()}})}
+function renderTrash(box,force){try{const n=trashGet().length,tb=document.getElementById('trTop');if(tb)tb.textContent='🗑 سلة المحذوفات'+(n?' ('+D(n)+')':'')}catch(e){}const el=box||document.getElementById('trashBox');if(!el)return;if(!box){const b2=document.getElementById('trashBox2');if(b2&&b2!==el)renderTrash(b2,true)}const t=trashGet(),op=force||!!el.querySelector('details[open]');
  el.innerHTML=`<details${op&&t.length?' open':''}><summary><b>سلة المحذوفات (${D(t.length)})</b> <span class="hint">أي شي تحذفه يبقى هنا ٣٠ يوم وتگدر ترجعه</span></summary>${t.length?t.map(z=>`<div class="tri"><div><b>${esc(z.type==='student'?'طالب: '+z.student.name:z.type==='res'?'تصحيح ورقة: '+(z.label||''):z.label)}</b><p class="hint">انحذف ${new Date(z.at).toLocaleDateString('ar-IQ')}</p></div><div class="row" style="margin:0"><button class="go" data-tr="${z.tid}">استرجاع</button><button class="ghost" data-tx="${z.tid}">حذف نهائي</button></div></div>`).join(''):'<p class="hint">السلة فارغة.</p>'}</details>`;
  el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>trashRestore(b.dataset.tr));
  el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=async()=>{if(await GRADE.ask('تحذفه نهائياً؟ ما يرجع بعدها.','احذف نهائياً')){trashSet(trashGet().filter(x=>x.tid!==b.dataset.tx));renderTrash()}})}
@@ -2276,7 +2287,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#buildV').textContent='نسخة '+'21/12 03:32';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 03:40';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
