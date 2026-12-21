@@ -136,6 +136,8 @@ header label{color:#cfe0d6}header input{background:#173129;border-color:#3d6457;
 #p-grade{margin-top:18px}.gexams{display:grid;gap:8px}.gex{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.gex>div{display:flex;flex-direction:column;gap:2px;min-width:0}.gext{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:4px}.gext textarea,.gext input{width:100%;box-sizing:border-box}.gex.new{border-color:#1f8f4e;box-shadow:0 0 0 3px rgba(31,143,78,.2)}
 .bkw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid #e0a800;background:#fff7d6;color:#5a4300;border-radius:12px;padding:10px 12px;margin:0 0 10px}.bkw button{margin:0}
 .tri{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.subjask{margin-top:12px;border:2px solid #e0a800;background:#fff7d6;border-radius:12px;padding:12px}.subjask .chips{display:flex;flex-wrap:wrap;gap:8px}.subjask button{margin:0}
+.fold>.fh{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none;-webkit-tap-highlight-color:transparent}.fold>.fh::after{content:'▾';margin-inline-start:auto;font-size:20px;opacity:.65;padding:0 4px}.fold.shut>.fh::after{content:'◂'}.fold.shut>:not(.fh){display:none!important}.fold.shut>.fh{margin-bottom:0!important}.fsum{font-size:14px;font-weight:400}.lesh{margin-top:12px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}.fold.shut>.lesh{background:rgba(0,0,0,.03)}
+.setfh{border:1.5px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px;color:var(--chalk,#fff)}.setf:not(.shut)>.setfh{margin-bottom:8px}
 .gsheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:flex-end;justify-content:center;direction:rtl}.gsheetb{background:var(--paper,#f6f1e7);color:var(--ink);width:100%;max-width:640px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 20px}.gsheeth{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:19px}.gsheeth button{margin:0}
 .trashbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.trashbox summary{cursor:pointer}
 .gexb{display:flex;gap:6px;flex:none}.gexb button{margin:0}.glivebox{display:grid;gap:8px;border:2px solid #1f8f4e;border-radius:14px;padding:12px;background:rgba(31,143,78,.06);margin-bottom:6px}.glivebox #gCamGo{background:#1f8f4e;color:#fff;margin:0;font-size:18px;padding:14px}
@@ -154,17 +156,18 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
  <div class="updtop"><button id="bkTop" type="button">💾 نسخة احتياطية</button><button id="trTop" type="button">🗑 سلة المحذوفات</button><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
   <h1>مُعِدّ <span>الدروس</span> والأسئلة <span class="badge0">نسخة المدرسة – بدون إنترنت</span></h1>
   <p>خطط محاضرات وأسئلة بأجوبتها من كتاب مادتك، وتصحيح أوراق الطلاب بالكاميرا. كله داخل الجهاز بدون إنترنت.</p>
-  <div class="set">
+  <div class="fold setf" data-fold="set" data-def="shut"><div class="fh setfh">⚙ <span id="setSum"></span></div><div class="set">
    <div><label for="subj">المادة</label><input id="subj" list="subjL" value="الرياضيات"><datalist id="subjL"><option>الرياضيات</option><option>العلوم</option><option>الاجتماعيات</option><option>الجغرافيا</option><option>اللغة العربية</option><option>اللغة الإنجليزية</option><option>التربية الإسلامية</option></datalist></div>
    <div><label for="grade">الصف</label><input id="grade" value="الثالث الابتدائي"></div>
    <div><label>الفصل الدراسي</label><div class="seg" id="sem"><button data-s="1" aria-pressed="true">الفصل الدراسي الأول</button><button data-s="2" aria-pressed="false">الفصل الدراسي الثاني</button></div></div>
    <div><label for="digits">شكل الأرقام</label><select id="digits"><option value="ar">عربية ١٢٣</option><option value="en">إنجليزية 123</option></select></div>
-  </div>
+  </div></div>
  </div>
 </header>
 <div class="wrap">
  <div class="card" id="p-grade" hidden>
-  <h2 style="font-size:22px;margin-bottom:6px">تصحيح الأوراق</h2>
+ <div class="fold" data-fold="exams" data-def="open">
+  <h2 class="fh" style="font-size:22px;margin-bottom:6px">تصحيح الأوراق <span class="hint fsum" id="exSum"></span></h2>
   <p class="hint">اختار الامتحان اللي تريد تصححه. الامتحانات تطلع هنا بعد ما تسويها من «تحضير الدروس والأسئلة» ← «الأسئلة والأجوبة» ← ورقة امتحان بالدرجات.</p>
   <div id="bkRemind"></div>
   <div id="gExams" class="gexams"></div>
@@ -180,13 +183,16 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
    <p id="gxInfo" class="hint" style="margin:6px 0"></p>
    <div class="row" style="margin:0"><button class="go" id="gxSave" type="button" style="margin:0">أضف الامتحان</button><button class="ghost" id="gxCancel" type="button" style="margin:0">إلغاء</button></div>
   </div>
-  <h2 style="font-size:22px;margin:22px 0 6px">الطلاب والدرجات</h2>
+ </div>
+ <div class="fold" data-fold="stu" data-def="shut" style="margin-top:22px">
+  <h2 class="fh" style="font-size:22px;margin:0 0 6px">الطلاب والدرجات</h2>
   <p class="hint" style="margin-bottom:6px">قوائم الطلاب، إضافة الدرجات بإيدك، وتقارير أولياء الأمور.</p>
   <div id="stuBox"></div>
  </div>
+ </div>
  <div id="prepBox">
- <div class="card" id="bookCard" style="margin-top:18px">
-  <h2 style="font-size:22px;margin-bottom:6px">كتاب المادة</h2>
+ <div class="card fold" id="bookCard" data-fold="book" style="margin-top:18px">
+  <h2 class="fh" style="font-size:22px;margin-bottom:6px">كتاب المادة <span class="hint fsum" id="bookSum"></span></h2>
   <p class="hint">ارفع كتاب <b id="bkSubj"></b>: PDF أو Word أو صور الصفحات. البرنامج يقرأه داخل الجهاز بدون إنترنت، ويطلّع منه الدروس والأمثلة والأسئلة.</p>
   <div class="row" style="margin-top:8px">
    <label class="go" for="bkF" style="margin:0;display:inline-flex;align-items:center;cursor:pointer">ارفع الكتاب</label>
@@ -198,7 +204,8 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <p class="hint" id="bkSt" style="margin-top:8px"></p>
   <div id="bkWarn"></div>
   <ul id="bkFiles" class="bkf"></ul>
-  <div id="bkCur" hidden>
+  <div id="bkCur" class="fold" data-fold="lessons" data-def="shut" hidden>
+   <div class="fh lesh"><b>الدروس والوحدات</b> <span class="hint fsum" id="lesSum"></span></div>
    <label for="bkTx" style="margin-top:10px">دروس <span id="bkSemN"></span>، كل سطر وحدة: <b>اسم الوحدة: درس، درس، درس</b></label>
    <textarea id="bkTx" rows="6" style="width:100%;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px"></textarea>
    <div class="row"><button class="ghost" id="bkDetect">استخرج الفهرس من الكتاب</button><span class="hint" id="bkCurSt"></span></div>
@@ -1845,10 +1852,10 @@ function studentsTab(el){
  const recs=ro.students.filter(inSec).map(s=>{const list=ex.map(e=>{const sc=gsc(e.x,resOf(e.x,s.sid));return sc?{e,sc}:null}).filter(Boolean),pcts=list.map(z=>z.sc.pct),avg=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):null;
   let trend='';if(pcts.length>=2){const last=pcts[pcts.length-1],prev=pcts.slice(0,-1).reduce((a,b)=>a+b,0)/(pcts.length-1);trend=last-prev>=8?'up':last-prev<=-8?'down':'flat'}
   return {s,rc:{list,avg,trend,grade:avg==null?'':avg>=90?'ممتاز':avg>=80?'جيد جداً':avg>=70?'جيد':avg>=60?'متوسط':avg>=50?'مقبول':'ضعيف'}}});
- h+=`<h3 style="margin:14px 0 6px">الدرجات${SUBJF?' — '+esc(SUBJF):''}${SECF?' — شعبة '+esc(SECF):''}</h3><p class="hint" style="margin:0 0 6px">اكتب الدرجة بالخانة مباشرة، أو صحّح بالكاميرا من «تصحيح الأوراق» بنفس القسم. اضغط على اسم الطالب لسجله وتقريره.</p>
+ h+=`<div class="fold" data-fold="grades" data-def="open"><h3 class="fh" style="margin:14px 0 6px">الدرجات${SUBJF?' — '+esc(SUBJF):''}${SECF?' — شعبة '+esc(SECF):''}</h3><p class="hint" style="margin:0 0 6px">اكتب الدرجة بالخانة مباشرة، أو صحّح بالكاميرا من «تصحيح الأوراق» بنفس القسم. اضغط على اسم الطالب لسجله وتقريره.</p>
  <div class="scroll"><table class="gtab rmat"><thead><tr><th>الطالب</th>${ex.map((e,i)=>`<th title="${esc(e.full)}">${esc(e.name)}<br><span class="hint">من ${D(e.max)}${e.x.kind==='mark'?` · <button class="ghost scdel" data-cdel="${esc(e.x.id)}" title="حذف العمود">✕</button>`:''}</span></th>`).join('')}<th>المعدل</th><th>الاتجاه</th></tr></thead><tbody>
  ${recs.map(({s,rc})=>`<tr><td class="sname" data-s="${s.sid}"><b>${esc(s.name)}</b></td>${ex.map((e,k)=>{const sc=gsc(e.x,resOf(e.x,s.sid));return `<td class="${sc&&sc.pct<50?'err':''}"><input class="rc" inputmode="decimal" data-e="${k}" data-s="${s.sid}" value="${sc?r1(sc.tot):''}" aria-label="درجة ${esc(s.name)} في ${esc(e.name)}"></td>`}).join('')}<td><b>${rc.avg==null?'—':D(rc.avg)+'٪'}</b></td><td class="tr-${rc.trend||'none'}">${TRW[rc.trend]}</td></tr><tr data-d="${s.sid}" hidden><td colspan="${ex.length+3}"></td></tr>`).join('')}</tbody></table></div>
- <div class="row"><input id="sColN" placeholder="عمود درجات جديد، مثلاً: شفوي، امتحان يومي" style="flex:2 1 200px"><select id="sColM" style="flex:0 1 110px"><option value="10">من ${D(10)}</option><option value="20">من ${D(20)}</option><option value="100">من ${D(100)}</option></select><select id="sColK" style="flex:0 1 170px"><option value="">${esc(E.semName?E.semName():'الفصل الحالي')}</option><option value="mid">امتحان نصف السنة</option></select><button class="ghost" id="sColB">أضف عمود</button></div>
+ <div class="row"><input id="sColN" placeholder="عمود درجات جديد، مثلاً: شفوي، امتحان يومي" style="flex:2 1 200px"><select id="sColM" style="flex:0 1 110px"><option value="10">من ${D(10)}</option><option value="20">من ${D(20)}</option><option value="100">من ${D(100)}</option></select><select id="sColK" style="flex:0 1 170px"><option value="">${esc(E.semName?E.semName():'الفصل الحالي')}</option><option value="mid">امتحان نصف السنة</option></select><button class="ghost" id="sColB">أضف عمود</button></div></div>
  ${annualHTML(ro,recs,ex)}<div class="row"><button class="go" id="rAll" ${ex.length?'':'disabled'}>تقارير كل الطلاب (طباعة / PDF)</button><button class="ghost" id="rXl" ${ex.length?'':'disabled'}>سجل الدرجات Excel</button><span class="hint" id="rSt"></span></div>`;
  el.innerHTML=h;wireS();
  function wireS(){const $=s=>el.querySelector(s);
@@ -2097,6 +2104,12 @@ function trashRestore(tid){const t=trashGet(),z=t.find(x=>x.tid===tid);if(!z)ret
  else if(z.type==='student'){const ro=st.arc.find(x=>x.id===z.roster);if(ro){const s2={...z.student};if(ro.students.some(x=>x.sid===s2.sid))s2.sid=Math.max(0,...ro.students.map(x=>x.sid))+1;ro.students.push(s2);arcPut(ro)}}
  else if(z.type==='res'){const ex=st.arc.find(x=>x.id===z.exam);if(ex&&ex.grading){ex.grading.res=ex.grading.res||{};if(!ex.grading.res[z.key])ex.grading.res[z.key]=z.val;else ex.grading.res['x'+Date.now().toString(36)]=z.val;arcPut(ex)}}
  trashSet(t.filter(x=>x.tid!==tid));renderTrash();try{renderArc()}catch(e){}try{if(MODE==='grade')gradeHome()}catch(e){}}
+/* أقسام تنطوي: تنفتح بس من تدوس على عنوانها، وتنحفظ حالتها */
+const FOLDK='mo3id-fold';function foldGet(){try{return JSON.parse(localStorage.getItem(FOLDK)||'{}')}catch(e){return{}}}
+function foldInit(root){const s=foldGet();(root||document).querySelectorAll('.fold[data-fold]').forEach(f=>{const k=f.dataset.fold;f.classList.toggle('shut',k in s?!!s[k]:f.dataset.def==='shut')})}
+function foldOpen(k){const f=document.querySelector('.fold[data-fold="'+k+'"]');if(f&&f.classList.contains('shut')){f.classList.remove('shut');const s=foldGet();s[k]=false;try{localStorage.setItem(FOLDK,JSON.stringify(s))}catch(e){}}}
+document.addEventListener('click',e=>{const h=e.target.closest('.fold>.fh');if(!h)return;const c=e.target.closest('button,input,select,a,textarea');if(c&&h.contains(c))return;const f=h.parentElement;f.classList.toggle('shut');const s=foldGet();s[f.dataset.fold]=f.classList.contains('shut');try{localStorage.setItem(FOLDK,JSON.stringify(s))}catch(e){}});
+function foldSums(){try{const ss=$('#setSum');if(ss){const sb=$('#sem [aria-pressed=true]');ss.textContent=[st.subj||$('#subj').value,$('#grade').value,sb?sb.textContent:''].filter(Boolean).join(' · ')+'  — دوس حتى تغيّرها'}}catch(e){}try{const b=curBook(),bs=$('#bookSum');if(bs)bs.textContent=b?'· '+(b.name||'مرفوع')+' ✓':'· ما مرفوع بعد';const ls=$('#lesSum');if(ls){const n=['1','2'].flatMap(k=>String((b&&b.cur||{})[k]||'').split('\n')).join('،').split(/[،,]/).filter(x=>x.trim()).length;ls.textContent=n?'('+D(n)+' درس) — دوس حتى تشوفها أو تعدّلها':''}const es=$('#exSum');if(es){const n=exams().length;es.textContent=n?'('+D(n)+')':''}}catch(e){}}
 /* نافذة من الصفحة الرئيسية (سلة المحذوفات / النسخة الاحتياطية) */
 function sheetOpen(title,fill){const ov=document.createElement('div');ov.className='gsheet';ov.innerHTML=`<div class="gsheetb"><div class="gsheeth"><b>${esc(title)}</b><button type="button" class="ghost" data-x>✕ سد</button></div><div class="gsheetc"></div></div>`;document.body.appendChild(ov);
  const close=()=>ov.remove();ov.querySelector('[data-x]').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};fill(ov.querySelector('.gsheetc'),close);return ov}
@@ -2133,7 +2146,7 @@ function subjCheck(b){if(!b||b.subjOk||!(b.files||[]).length)return;const t=(b.f
  if(m&&!looksMath)sug=looksEn?'اللغة الإنجليزية':(/حرف|القراءة|نشيد|المحادثة|الإملاء|الخط/.test(t)?'اللغة العربية':'');else if(!m&&looksMath&&!looksEn)sug='الرياضيات';else if(!m&&looksEn&&!/إنجليزي|انجليزي|English/i.test(st.subj||''))sug='اللغة الإنجليزية';
  if(sug===null)return;const box=document.createElement('div');box.className='subjask';const opts=[...new Set([sug,'اللغة العربية','اللغة الإنجليزية','العلوم','الاجتماعيات','التربية الإسلامية','الرياضيات'].filter(x=>x&&x!==st.subj))].slice(0,6);
  box.innerHTML=`<b>هذا الكتاب يبين مو كتاب ${esc(st.subj||'هاي المادة')}. شنو مادته؟</b><p class="hint" style="margin:4px 0">نختار مادته حتى تطلع الخطة والأسئلة والنماذج على نفس المادة.</p><div class="chips">${opts.map(x=>`<button type="button" class="${x===sug?'go':'ghost'}" data-sj="${esc(x)}">${esc(x)}</button>`).join('')}<button type="button" class="ghost" data-sj="">لا، هو ${esc(st.subj||'')}</button></div>`;
- const old=document.querySelector('.subjask');if(old)old.remove();$('#bookCard').appendChild(box);box.scrollIntoView({behavior:'smooth',block:'center'});
+ const old=document.querySelector('.subjask');if(old)old.remove();$('#bookCard').appendChild(box);foldOpen('book');box.scrollIntoView({behavior:'smooth',block:'center'});
  box.querySelectorAll('[data-sj]').forEach(x=>x.onclick=()=>{const v=x.dataset.sj;box.remove();if(!v){b.subjOk=true;putArc(b);return}
   const nb={...b,subj:v,id:'book-'+hashS(v)};const ex=findA(nb.id);if(ex){ex.files=(ex.files||[]).concat(b.files);ex.cur=ex.cur&&Object.keys(ex.cur).length?ex.cur:b.cur;putArc(ex)}else{st.arc.push(nb);putArc(nb)}
   st.arc=st.arc.filter(y=>y.id!==b.id);arcDel(b.id);st.subj=v;$('#subj').value=v;save();TCACHE.k=null;renderBook();loadUI();setTypes();clearOut();bst('✓ صار الكتاب كتاب '+v+'، والخطة والأسئلة والنماذج تطلع على '+v+'.','ok')})}
@@ -2258,7 +2271,7 @@ function gradeHome(){extInit();bkWarn();
  $$('#gExams [data-gx]').forEach(b=>b.onclick=()=>{const r=findA(b.dataset.gx);if(r){GRADE.open(r);$('#out').scrollIntoView({behavior:'smooth'})}});
  GRADE.studentsTab($('#stuBox'))}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
-function goStudents(id){if(id)GRADE.setRoster(id);setMode('grade');$('#stuBox').scrollIntoView({behavior:'smooth'})}
+function goStudents(id){if(id)GRADE.setRoster(id);setMode('grade');foldOpen('stu');$('#stuBox').scrollIntoView({behavior:'smooth'})}
 const setSt=(s,m,c='')=>{$(s).className='hint '+c;$(s).textContent=m;if(s==='#updSt'){const t=$('#updTopSt');if(t){t.className=c;t.textContent=m}}};
 function alertOut(m){const p=document.createElement('p');p.className='hint err';p.textContent=m;$('#out').prepend(p)}
 let CUR=null,VIEW='day';
@@ -2288,7 +2301,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 03:51';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 04:01';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
