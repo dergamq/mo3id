@@ -197,7 +197,7 @@ body.gmode header .set,body.gmode header p{display:none}body.gmode header h1{mar
   <button role="tab" data-m="prep" aria-selected="true"><b>تحضير الدروس والأسئلة</b><small>الكتاب، الخطة، الأسئلة، الامتحانات</small></button>
   <button role="tab" data-m="grade" aria-selected="false"><b>تصحيح الأوراق والدرجات</b><small>التصحيح بالكاميرا، إضافة الدرجات، الطلاب</small></button>
  </nav>
- <div class="updtop"><button id="bkTop" type="button">💾 نسخة احتياطية</button><button id="thTop" type="button">🎨 المظهر</button><button id="trTop" type="button">🗑 سلة المحذوفات</button><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
+ <div class="updtop"><button id="bkTop" type="button">💾 نسخة احتياطية</button><button id="atTop" type="button">📋 الحضور</button><button id="thTop" type="button">🎨 المظهر</button><button id="trTop" type="button">🗑 سلة المحذوفات</button><button id="updTop" type="button">تحقق من التحديث</button><span id="updTopSt"></span><small id="buildV" style="color:rgba(255,255,255,.6);font-size:12px;margin-inline-start:auto"></small></div>
   <h1>مُعِدّ <span>الدروس</span> والأسئلة <span class="badge0">نسخة المدرسة – بدون إنترنت</span></h1>
   <p>خطط محاضرات وأسئلة بأجوبتها من كتاب مادتك، وتصحيح أوراق الطلاب بالكاميرا. كله داخل الجهاز بدون إنترنت.</p>
   <div class="fold setf" data-fold="set" data-def="shut"><div class="fh setfh">⚙ <span id="setSum"></span></div><div class="set">
@@ -1382,9 +1382,9 @@ const BLKS=sz=>`border:${sz/2}mm solid #000;background:#000;-webkit-print-color-
 function stripHTML(r,code,sid){const SL=stripL(r),D=E.D;let h=`<div class="gstrip" contenteditable="false" style="position:relative;width:${SL.W}mm;height:${SL.H}mm;margin:0 auto 2mm;direction:rtl;font-family:${FONT}">`;
  SL.MK.forEach(([x,y])=>h+=ab(x-SL.MS/2,y-SL.MS/2,SL.MS,SL.MS,BLKS(SL.MS)));
  bitsOf(code,sid||0).forEach((b,k)=>{if(b)h+=ab(SL.idX(k)-SL.IDC/2,SL.IDY-SL.IDC/2,SL.IDC,SL.IDC,BLKS(SL.IDC))});
- h+=tx(28,6.2,142,4.4,'للمعلم فقط: بعد التصحيح ظلّل درجة كل سؤال، ثم صوّر هذا الشريط بالبرنامج'+(SL.big?' (عشرات ثم آحاد)':''),'font-size:7.5pt;text-align:center;color:#333');
+ if(r.card){h+=tx(28,6.2,142,4.4,'بطاقة حضور — وجّه هذا الشريط لكاميرا البرنامج','font-size:8pt;text-align:center;color:#333')}else h+=tx(28,6.2,142,4.4,'للمعلم فقط: بعد التصحيح ظلّل درجة كل سؤال، ثم صوّر هذا الشريط بالبرنامج'+(SL.big?' (عشرات ثم آحاد)':''),'font-size:7.5pt;text-align:center;color:#333');
  h+=tx(11,6.4,16,4,D(code+'-'+(sid||0)),'font-size:6pt;text-align:left;color:#777');
- SL.qs.forEach(q=>{h+=tx(q.Rx-8,q.y-2.2,8,4.4,'س'+D(q.i+1),'font-size:8pt;font-weight:700;text-align:center');
+ if(!r.card)SL.qs.forEach(q=>{h+=tx(q.Rx-8,q.y-2.2,8,4.4,'س'+D(q.i+1),'font-size:8pt;font-weight:700;text-align:center');
   q.g.forEach(g=>g.vals.forEach((v,k)=>{const cx=g.x0-k*SL.BP;h+=tx(cx-SL.BR,q.y-SL.BR,2*SL.BR,2*SL.BR,g.half?'½':D(v*g.mult),`border:0.3mm solid #000;border-radius:50%;text-align:center;font-size:${g.mult===10&&v?5:6}pt;color:#999;line-height:${2*SL.BR}mm`)}))});
  return h+'</div>'}
 /* عدد الأسئلة ودرجاتها من دوائر شريط المعلم (لورقة امتحانها انمسح) */
@@ -1427,6 +1427,7 @@ async function scanPaper(file,r,o={}){
   /* الورقة ممكن تكون مقوّسة (مو مسطحة): نجرب بدون تقويس وبعدين بتقويس محسوب من مربعات الرمز */
   let h=h0,p=rd(h0);
   if(want&&!(p&&p.code===want)&&cands.length<16)cands.push({ink,paper,pts,p,h0});if(p&&want&&p.code!==want&&!alt)alt=p;if(p&&(!want||p.code===want)){H=h;id=p;id.ink=ink;id.paper=paper}}
+ if(!id&&alt&&alt.code===4094&&want!==4094)return {err:'هاي بطاقة حضور، مو ورقة امتحان. سجّل الحضور من زر «📋 الحضور».'};
  if(!id&&cands.length){const ab=o.abort;if(o.live)cands.splice(5);if(o.step)o.step('لگيت الشريط، أقرأه… ثبّت الورقة ثواني');let bb=null;for(const c of cands.slice(0,10)){if(ab&&ab())return {err:'',stopped:true};const bf=await bowFit(S,c.h0,c.ink,c.paper,1e-4,ab);c.bf=bf;const q=bf&&parseBits(bf.v);if(q&&q.code===want){bb={sc:bf.sc,q,c};break}}
   if(bb){H=bowH(bb.c.h0,bb.c.bf.a);id=bb.q;id.ink=bb.c.ink;id.paper=bb.c.paper}}
  if(!id&&cands.length&&o.live){
@@ -1783,7 +1784,8 @@ const LIVECSS=`.glive{position:fixed;inset:0;z-index:9999;background:#111;color:
 .glframe{position:absolute;left:6%;right:6%;top:30%;height:22%;border:3px dashed rgba(255,255,255,.75);border-radius:10px;pointer-events:none}
 .glbar{padding:10px 12px;display:grid;gap:6px;background:#1b1b1b}.glmsg{font-size:17px;font-weight:700;height:3.1em;line-height:1.55em;overflow:hidden}.glcnt u{color:#ffd84d}.glrem{font-size:14px;color:#ddd;max-height:5.5em;overflow:auto;background:#262626;border-radius:8px;padding:6px 8px}.glex,.gldbg,.glcnt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.5em}.glbar button{touch-action:manipulation;-webkit-user-select:none;user-select:none}.glbar button:active{transform:scale(.96);filter:brightness(1.2)}.glmsg.ok{color:#7ee39a}.glmsg.warn{color:#ffd36b}.glcnt{font-size:14px;color:#bbb}
 .gstep{display:inline-flex;align-items:center;gap:6px}.gstep button{width:44px;height:40px;font-size:22px;border-radius:10px;border:1.5px solid #c9b98a;background:#fff;color:#222;margin:0;padding:0;cursor:pointer}.gstep b{min-width:36px;text-align:center;font-size:18px}
-.gscan>.gwho{flex:1 1 100%;grid-column:1/-1;width:100%;box-sizing:border-box}.gabs input{background:#eee;color:#8a6d00;font-weight:700;text-align:center}.gfoot td{background:rgba(201,162,39,.12);font-size:15px;vertical-align:top}tfoot .gfoot:first-child td{border-top:2px solid #c9a227}.wabulk{border:2px solid #25d366;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:rgba(37,211,102,.07)}.gpi.wasent{opacity:.6}.weakbox{border:2px solid #e0a800;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(255,216,74,.1)}.weakbox ul{margin:6px 0;padding-inline-start:20px}.attl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.attl button{margin:0;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line,#ccc);background:transparent;color:inherit;font-weight:500}.attl button.abs{background:#c8362b;border-color:#c8362b;color:#fff}.attsum{font-weight:700;margin:6px 0}
+.gscan>.gwho{flex:1 1 100%;grid-column:1/-1;width:100%;box-sizing:border-box}.gabs input{background:#eee;color:#8a6d00;font-weight:700;text-align:center}.gfoot td{background:rgba(201,162,39,.12);font-size:15px;vertical-align:top}tfoot .gfoot:first-child td{border-top:2px solid #c9a227}.attcards{display:flex;flex-direction:column;gap:6mm}.attcard{border:1.5px dashed #888;border-radius:3mm;padding:3mm 4mm;break-inside:avoid;background:#fff;color:#111}.attcn{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;margin-bottom:2mm}.attcn span{font-size:13px;color:#444}.attch{font-size:11px;color:#666;text-align:center;margin-top:1mm}
+.wabulk{border:2px solid #25d366;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:rgba(37,211,102,.07)}.gpi.wasent{opacity:.6}.weakbox{border:2px solid #e0a800;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(255,216,74,.1)}.weakbox ul{margin:6px 0;padding-inline-start:20px}.attl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.attl button{margin:0;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line,#ccc);background:transparent;color:inherit;font-weight:500}.attl button.abs{background:#c8362b;border-color:#c8362b;color:#fff}.attsum{font-weight:700;margin:6px 0}
 .unki{border:1.5px dashed #c9a227;border-radius:12px;padding:10px;margin:6px 0;background:rgba(255,216,77,.08)}.unki .gwho{margin-top:8px}.secbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.secbar button{margin:0;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ccc);background:transparent;cursor:pointer;font-family:inherit;font-size:15px}.secbar button.on{background:var(--board,#1d3b33);color:#fff;border-color:var(--board,#1d3b33)}.secnew{display:inline-flex;gap:6px;align-items:center}.bulk,.annual{margin:8px 0;border:1px solid var(--line,#ddd);border-radius:12px;padding:8px 10px}.bulk summary,.annual summary{cursor:pointer}.stlist{display:grid;gap:8px;margin:8px 0}.stc{border:1.5px solid var(--line,#ddd);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--card,#fff)}.stn{font-size:17px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip{background:var(--paper,#f4efe4);border:1px solid var(--line,#ddd);border-radius:999px;padding:1px 10px;font-size:14px}.sta{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}.sta button{margin:0;padding:6px 12px;min-height:40px}.sta .mv{display:flex;align-items:center;gap:4px;margin:0;font-size:14px;min-width:0;white-space:nowrap}.sta select{min-height:40px;width:100%;min-width:0}.sta button{padding:6px 8px}
 .gwho{margin-top:8px;padding:10px;border:1.5px dashed #c9a227;border-radius:12px;background:rgba(255,216,77,.12)}.gwho.dark{margin:0;border-radius:0;border:0;border-top:2px solid #ffd84d;background:#262626;color:#fff;padding:12px}.gwho.dark select,.gwho.dark input{font-size:17px;color:#111;background:#fff}
 @media (orientation:landscape) and (max-height:620px){.glive{display:grid;grid-template-columns:1fr minmax(250px,38%);grid-auto-rows:min-content;align-content:start;overflow:auto}.glive>.glv{grid-column:1;grid-row:1/span 30;height:100vh;position:sticky;top:0}.glive>:not(.glv){grid-column:2}.glbar .glmsg{font-size:15px}.gllist{max-height:none}}
@@ -2004,21 +2006,55 @@ function footRows(recs,ex,ro,SC=100){const D=E.D,esc=E.esc;if(!recs.length||!ex.
  const secs=[...new Set(recs.map(x=>x.s.sec||''))].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,'ar'));
  return `<tfoot>${row(recs,'المعدل')}${secs.length>1?secs.map(x=>row(recs.filter(r=>(r.s.sec||'')===x),x?'شعبة '+esc(x):'بدون شعبة')).join(''):''}</tfoot>`}
 /* دفتر الحضور اليومي: ro.att = {'2026-12-21':[sid الغائبين]} */
-let ATTD='',ATTM='';const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let ATTD='',ATTM='';const ATTC=4094;
+/* بطاقة الحضور: نفس شريط المعلم برمز ثابت (٤٠٩٤) ورقم الطالب، فالكاميرا تعرفه */
+const CARD={id:'__attcard',card:true,kind:'qs',exam:true,title:'بطاقة حضور',sections:[{type:'w',title:'',marks:1,questions:[{q:''}]}],grading:{code:ATTC,res:{},pmax:[1],scale:1,mode:'paper'}};
+function attCards(ro,inSec){const L=ro.students.filter(inSec),esc=E.esc,D=E.D,per=6;let h='';
+ for(let i=0;i<L.length;i+=per)h+=`<div class="qpage attcards">${L.slice(i,i+per).map(x=>`<div class="attcard"><div class="attcn"><b>${esc(x.name)}</b><span>${esc(ro.name||'')}${x.sec?' — شعبة '+esc(x.sec):''}</span></div>${stripHTML(CARD,ATTC,x.sid)}<div class="attch">لا تطوي البطاقة ولا تكتب على المربعات السوداء</div></div>`).join('')}</div>`;
+ const out=document.querySelector('#out');document.querySelectorAll('.gsheet').forEach(x=>x.remove());
+ out.innerHTML=E.bar('بطاقات الحضور: '+esc(ro.name||''),`${D(L.length)} بطاقة · ${D(Math.ceil(L.length/per))} صفحة`,'<button class="ghost" id="attBack">رجوع</button>')+`<p class="hint noprint" style="margin:0 0 10px">اطبعها مرة وحدة، وقصّها، وانطي كل طالب بطاقته. الصبح كل طالب يوجّه بطاقته للكاميرا فيتسجل حاضر. لصّقها على دفتره حتى ما تضيع.</p>`+h;
+ out.classList.add('sheetsview');E.wire&&E.wire();out.scrollIntoView();out.querySelector('#attBack').onclick=()=>{out.classList.remove('sheetsview');out.innerHTML='';if(E.goStudents)E.goStudents(ro.id)}}
+/* الحضور بالكاميرا: بالبداية الكل غائب، وكل بطاقة تنقرا تسجّل صاحبها حاضر */
+async function attCam(ro,inSec,rr){const esc=E.esc,D=E.D,L=ro.students.filter(inSec);if(!L.length)return;ATTD=ATTD||today();ro.att=ro.att||{};
+ ro.attIn=ro.attIn||{};const seen=new Set(ro.attIn[ATTD]||[]),ab=new Set((ro.att[ATTD]||[]).filter(x=>!L.some(y=>y.sid===x)));L.forEach(x=>{if(!seen.has(x.sid))ab.add(x.sid)});ro.att[ATTD]=[...ab];E.saveRoster(ro);
+ const ov=document.createElement('div');ov.className='glive attlive';ov.innerHTML=`<div class="glv"><video playsinline muted autoplay></video><div class="glguide"></div></div><div class="glbar"><div class="glmsg">وجّه بطاقة الطالب للكاميرا، والشريط داخل المربع الأصفر… (اللي ما تنقرا بطاقته يبقى غائب)</div><div class="glcnt"></div><div class="row" style="margin:6px 0 0"><button class="go glclose" type="button">خلصت</button></div><div class="gllist"></div></div>`;
+ document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('.glmsg'),cnt=ov.querySelector('.glcnt'),lst=ov.querySelector('.gllist');let stop=false,stream=null,last=0,lastSid=0;
+ const upd=()=>{const n=L.filter(x=>!ab.has(x.sid)).length;cnt.innerHTML=`حضر ${D(n)} من ${D(L.length)}${n<L.length?` · <u>باقي ${D(L.length-n)}</u>`:' ✓ كلهم'}`};upd();
+ tap(cnt,()=>{const ex=ov.querySelector('.glrem');if(ex){ex.remove();return}const left=L.filter(x=>ab.has(x.sid));if(!left.length)return;const d=document.createElement('div');d.className='glrem';d.innerHTML='<b>ما سجلوا بعد:</b> '+left.map(x=>esc(x.name)).join('، ');cnt.after(d)});
+ const close=()=>{if(stop)return;stop=true;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove();document.removeEventListener('visibilitychange',vis);rr&&rr()};
+ const vis=()=>{if(document.hidden)close()};document.addEventListener('visibilitychange',vis);tap(ov.querySelector('.glclose'),close);
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;await v.play().catch(()=>{})}catch(e){msg.textContent='ما گدرت أفتح الكاميرا. اسمح للبرنامج يستعمل الكاميرا.';return}
+ const tick=async()=>{if(stop)return;if(!v.videoWidth){setTimeout(tick,200);return}
+  try{const k=Math.min(1,1100/Math.max(v.videoWidth,v.videoHeight)),cv=document.createElement('canvas');cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);const t0=Date.now();
+   const res=await scanPaper(cv,CARD,{live:true,abort:()=>stop||Date.now()-t0>5000,step:()=>{}});if(stop)return;
+   const sid=res&&!res.err&&res.sid,st=sid&&L.find(x=>x.sid===sid);
+   if(st&&!(sid===lastSid&&Date.now()-last<4000)){lastSid=sid;last=Date.now();const was=ab.has(sid);ab.delete(sid);ro.att[ATTD]=[...ab];seen.add(sid);ro.attIn[ATTD]=[...seen];E.saveRoster(ro);beep(true);msg.className='glmsg ok';msg.textContent=(was?'✓ حاضر: ':'✓ مسجّل من قبل: ')+st.name;if(was){const it=document.createElement('div');it.textContent='✓ '+st.name;lst.prepend(it)}upd()}
+   else if(sid&&!st&&Date.now()-last>3000){msg.className='glmsg';msg.textContent='هاي البطاقة لطالب مو بهاي القائمة أو الشعبة.'}
+   else if(res&&res.err&&res.other&&Date.now()-last>3000){msg.className='glmsg';msg.textContent='هاي ورقة امتحان، مو بطاقة حضور.'}}catch(e){}
+  setTimeout(tick,120)};tick()}const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function attHTML(ro,inSec){const D=E.D,esc=E.esc,L=ro.students.filter(inSec);if(!L.length)return '';ATTD=ATTD||today();ATTM=ATTM||ATTD.slice(0,7);const att=ro.att||{},ab=new Set(att[ATTD]||[]),nA=L.filter(x=>ab.has(x.sid)).length;
  const days=Object.keys(att).filter(d=>d.slice(0,7)===ATTM).sort(),months=[...new Set(Object.keys(att).map(d=>d.slice(0,7)).concat([today().slice(0,7)]))].sort().reverse();
  const per=L.map(x=>({x,n:days.filter(d=>(att[d]||[]).includes(x.sid)).length}));
  return `<div class="fold" data-fold="att" data-def="shut"><h3 class="fh" style="margin:14px 0 6px">📋 الحضور اليومي <span class="hint fsum">(${D(L.length-nA)} حاضر · ${D(nA)} غائب اليوم)</span></h3>
  <div class="row" style="margin:0"><label style="margin:0">اليوم</label><input type="date" id="attD" value="${ATTD}" style="flex:0 1 180px"></div>
  <p class="hint" style="margin:6px 0 0">كل الطلاب حاضرين. دوس على اسم الغائب فيصير أحمر، ودوسه مرة ثانية يرجع حاضر. يتحفظ بروحه.</p>
+ <div class="row" style="margin:8px 0 0"><button type="button" class="go" id="attCam" style="margin:0">📷 سجّل الحضور بالكاميرا</button><button type="button" class="ghost" id="attCards" style="margin:0">🖨 بطاقات الحضور</button></div>
  <div class="attsum">${D(L.length-nA)} حاضر · <span class="err">${D(nA)} غائب</span></div>
  <div class="attl">${L.map(x=>`<button type="button" data-att="${x.sid}" class="${ab.has(x.sid)?'abs':''}">${ab.has(x.sid)?'✕ ':''}${esc(x.name)}</button>`).join('')}</div>
  <details class="annual attrep"><summary><b>تقرير الشهر</b> <span class="hint">(${D(days.length)} يوم مسجّل)</span></summary>
  <div class="row" style="margin:6px 0"><select id="attM" style="flex:0 1 180px">${months.map(m=>`<option value="${m}" ${m===ATTM?'selected':''}>${D(m.slice(5)*1)} / ${D(m.slice(0,4))}</option>`).join('')}</select><button class="ghost" type="button" id="attXl">Excel</button><span class="hint" id="attSt"></span></div>
  <div class="scroll"><table class="gtab"><thead><tr><th>الطالب</th><th>الشعبة</th><th>أيام الغياب</th><th>التواريخ</th></tr></thead><tbody>${per.map(({x,n})=>`<tr><td>${esc(x.name)}</td><td>${esc(x.sec||'')}</td><td><b class="${n>=3?'err':''}">${D(n)}</b></td><td class="hint">${days.filter(d=>(att[d]||[]).includes(x.sid)).map(d=>D(+d.slice(8))).join('، ')}</td></tr>`).join('')}</tbody></table></div></details></div>`}
-function attWire(el,ro,inSec){const $=q=>el.querySelector(q);if(!$('#attD'))return;
- $('#attD').onchange=e=>{ATTD=e.target.value||today();ATTM=ATTD.slice(0,7);studentsTab(el)};
- $('#attM').onchange=e=>{ATTM=e.target.value;studentsTab(el);const f=el.querySelector('[data-fold=att] details');if(f)f.open=true};
+let APRO='',APSEC='';
+function attPanel(c){const ros=E.rosters(),esc=E.esc,D=E.D;if(!ros.length){c.innerHTML='<p class="hint">ما كو قائمة طلاب بعد. سوّيها من «تصحيح الأوراق والدرجات» ← «الطلاب والدرجات».</p>';return}
+ let ro=ros.find(x=>x.id===APRO)||ros.find(x=>x.id===RECRO)||ros[0];APRO=ro.id;const secs=secsOf(ro);if(APSEC&&!secs.includes(APSEC))APSEC='';const inSec=x=>!APSEC||x.sec===APSEC;
+ c.innerHTML=`${ros.length>1?`<div class="row" style="margin:0 0 8px"><select id="apRo">${ros.map(x=>`<option value="${esc(x.id)}" ${x.id===ro.id?'selected':''}>${esc(x.name)} (${D(x.students.length)} طالب)</option>`).join('')}</select></div>`:''}${secs.length?`<div class="secbar"><b>الشعبة:</b><button type="button" data-ap="" class="${APSEC?'':'on'}">كل الشعب</button>${secs.map(x=>`<button type="button" data-ap="${esc(x)}" class="${APSEC===x?'on':''}">شعبة ${esc(x)}</button>`).join('')}</div>`:''}<div class="attpan">${attHTML(ro,inSec)}</div>`;
+ const f=c.querySelector('[data-fold=att]');if(f){f.classList.remove('shut');f.removeAttribute('data-fold');const h=f.querySelector('.fh');if(h)h.remove()}
+ const s=c.querySelector('#apRo');if(s)s.onchange=()=>{APRO=s.value;APSEC='';attPanel(c)};c.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{APSEC=b.dataset.ap;attPanel(c)});
+ attWire(c,ro,inSec,()=>attPanel(c))}
+function attWire(el,ro,inSec,rr){rr=rr||(()=>studentsTab(el));const $=q=>el.querySelector(q);if(!$('#attD'))return;
+ $('#attD').onchange=e=>{ATTD=e.target.value||today();ATTM=ATTD.slice(0,7);rr()};
+ const cb=$('#attCam');if(cb)cb.onclick=()=>attCam(ro,inSec,rr);const pc=$('#attCards');if(pc)pc.onclick=()=>attCards(ro,inSec);
+ $('#attM').onchange=e=>{ATTM=e.target.value;rr();const f=el.querySelector('[data-fold=att] details');if(f)f.open=true};
  el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const sid=+b.dataset.att;ro.att=ro.att||{};const a=new Set(ro.att[ATTD]||[]);a.has(sid)?a.delete(sid):a.add(sid);ro.att[ATTD]=[...a];E.saveRoster(ro);
   b.classList.toggle('abs',a.has(sid));b.textContent=(a.has(sid)?'✕ ':'')+b.textContent.replace(/^✕ /,'');const L=ro.students.filter(inSec),n=L.filter(x=>a.has(x.sid)).length,sm=el.querySelector('.attsum');if(sm)sm.innerHTML=`${E.D(L.length-n)} حاضر · <span class="err">${E.D(n)} غائب</span>`});
  $('#attXl').onclick=async()=>{const att=ro.att||{},days=Object.keys(att).filter(d=>d.slice(0,7)===ATTM).sort(),L=ro.students.filter(inSec);
@@ -2041,7 +2077,7 @@ const STUCSS=`.gask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10
 #stuBox{min-width:0;max-width:100%}#stuBox .scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.sl input{min-width:0}.sl td:nth-child(2) input{min-width:120px}.sl td:nth-child(4) input{width:118px!important}.sstu{margin:10px 0;border:1px solid var(--line,#ddd);border-radius:12px;padding:8px 10px}.sstu summary{cursor:pointer;font-weight:600}.sl input{min-height:36px;width:100%}.sdel{min-height:34px;padding:0 10px;color:#b00000}`;
 /* ---------- UI ---------- */
 let R=null,VIEWSEL=null;
-const G=()=>{if(!R.grading)R.grading={code:1+Math.floor(Math.random()*4094),roster:'',res:{}};if(!R.grading.scale)R.grading.scale=scaleOf(R);if(!R.grading.mode)R.grading.mode=R.paper?'paper':'omr';return R.grading};
+const G=()=>{if(!R.grading)R.grading={code:1+Math.floor(Math.random()*4093),roster:'',res:{}};if(!R.grading.scale)R.grading.scale=scaleOf(R);if(!R.grading.mode)R.grading.mode=R.paper?'paper':'omr';return R.grading};
 const PM=()=>G().mode==='paper';
 function rosterOf(){return E.rosters().find(x=>x.id===G().roster)||null}
 function open(r){R=r;G();view()}
@@ -2192,7 +2228,7 @@ function printResults(){
  out.innerHTML=E.bar('نتائج: '+esc(R.title||''),`${esc(R.subj||'')} · ${esc(R.semName||R.sem||'')}`,'<button class="ghost" id="gBack3">رجوع للتصحيح</button>')+`<div id="doc"><table class="gtab" style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الشعبة</th>${PM()?'<th colspan="2">درجات الأسئلة</th>':'<th>الاختيار</th><th>المكتوبة</th>'}<th>المجموع</th><th>التقدير</th></tr></thead><tbody>${list.map((x,i)=>{if(!x.r)return `<tr><td>${D(i+1)}</td><td>${esc(x.name)}</td><td>${esc(x.sec)}</td><td colspan="4">${x.abs?'<b>غائب</b>':'لم تُصحّح'}</td></tr>`;const s=score(R,x.r);return `<tr><td>${D(i+1)}</td><td>${x.name?esc(x.name):'بدون اسم'}</td><td>${esc(x.sec)}</td>${x.r.pm?`<td colspan="2">${planOf(R).map((m,j)=>x.r.pm[j]==null?'؟':D(r1(x.r.pm[j]))).join(' + ')}</td>`:`<td>${D(r1(s.auto))}</td><td>${D(r1(s.man))}</td>`}<td>${D(r1(s.tot))} / ${D(r1(s.max))}</td><td>${s.grade}</td></tr>`}).join('')}</tbody></table></div>`;
  E.wire&&E.wire();out.querySelector('#gBack3').onclick=view;
 }
-return {init:e=>{E=e;try{injectCSS()}catch(_){}},live:r=>{open(r);liveOpen()},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_secBook:secBook,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med,bowFit,bowH,planRows},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
+return {attPanel,init:e=>{E=e;try{injectCSS()}catch(_){}},live:r=>{open(r);liveOpen()},records:()=>records(),_arc:()=>E.items(),ask,distUI,distPlan,editable,studentsTab:el=>studentsTab(el),setRoster:id=>{RECRO=id||RECRO},_setRes:m=>{G().res=m;E.save(R)},_xlsx:xlsx,_secBook:secBook,_rows:()=>resultRows(),_wa:x=>waLink(x),makeForms,paperForms,fit,_variant:variantQ,formOf:n=>PL[n%PL.length],_cur:()=>R,paper,paperKey,iraqi,paperMax,shape,css:()=>PCSS2,_scanPaper:scanPaper,_stripL:stripL,open,planQuizUI,picker,scopeTitle,defMax,splitMarks,fixMarks,_qpage:qPage,_dbg:{loadGray,findMarkers,homog,meanAt,idX,L,parseBits,med,bowFit,bowH,planRows},quizFromPlan,_scan:scanFile,_sheet:sheetHTML,_items:items,score};
 })();
 
 </script>
@@ -2258,7 +2294,7 @@ function bankOpen(){const subs=[...new Set(st.arc.filter(x=>x.kind==='qs').map(x
    const title='أسئلة مختارة من البنك'+(SB?' — '+SB:'')+(exam?' (ورقة امتحان)':'');
    const res={id:'off-qs-'+Date.now().toString(36),kind:'qs',title,exam,maxMark:exam?M:undefined,subj:SB||st.subj,grade:st.grade,sem:semName(),semName:semName(),sections:secs};
    GRADE.iraqi(res,exam?M:0);if(!exam)res.exam=false;res.scope='أسئلة مختارة';res.form='أ';
-   if(exam)res.grading={code:1+Math.floor(Math.random()*4094),roster:'',res:{},scale:M,mode:'paper',pmax:GRADE.paperMax(res)};
+   if(exam)res.grading={code:1+Math.floor(Math.random()*4093),roster:'',res:{},scale:M,mode:'paper',pmax:GRADE.paperMax(res)};
    putArc(res);close();setMode('prep');show(res);try{document.getElementById('out').scrollIntoView({behavior:'smooth'})}catch(e){}}};
   draw()})}
 function trashTop(){sheetOpen('سلة المحذوفات',c=>{c.innerHTML='<div id="trashBox2"></div>';renderTrash(c.querySelector('#trashBox2'),true)})}
@@ -2387,7 +2423,7 @@ function extInit(){const o=$('#gxOpen');if(!o||o.dataset.w)return;o.dataset.w=1;
   const used=new Set(st.arc.filter(x=>x.grading).map(x=>x.grading.code));let code=EXT&&EXT.code||0;
   const same=code&&st.arc.find(x=>x.grading&&x.grading.code===code&&!x.restored);
   if(same){setSt('#gxInfo',`هذا الامتحان موجود من قبل: «${exLabel(same)}». صححه من القائمة فوق.`,'err');return}
-  if(!code){do code=1+Math.floor(Math.random()*4094);while(used.has(code))}
+  if(!code){do code=1+Math.floor(Math.random()*4093);while(used.has(code))}
   const sections=pl.map((m,i)=>{const pq=EXT&&EXT.qs[i];return {type:'word',title:(heads[i]||(pq&&pq.head)||'').replace(new RegExp('^السؤال\\s*('+ORD+')\\s*:?\\s*'),''),marks:m,questions:pq&&pq.body.length?[{q:pq.body.join('\n').slice(0,600),options:[],answer:'',explain:'',lay:'word'}]:[]}});
   const old=st.arc.find(x=>x.restored&&x.grading&&x.grading.code===code);
   const ros=(st.arc.find(x=>x.kind==='roster')||{}).id||'';
@@ -2449,7 +2485,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'ما سويت نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' بيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظ الملف بفلاشة أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 22:09';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#atTop').onclick=()=>sheetOpen('📋 الحضور اليومي',c=>GRADE.attPanel(c));document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'21/12 22:40';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','ما گدرت أتحقق، تأكد من الإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هاي نسخة ملف (بدون إنترنت). التحديث يوصل للتطبيق ولصفحة الموقع.';return}
@@ -2525,7 +2561,7 @@ $('#goQs').addEventListener('click',()=>{
  const res={id:'off-qs-'+Date.now().toString(36),kind:'qs',title,exam,maxMark:exam?M:undefined,subj:st.subj,grade:st.grade,sem:semName(),semName:semName(),sections};
  GRADE.iraqi(res,exam?M:0);if(!exam)res.exam=false;res.scope=scopeTxt();if(exam)GRADE.makeForms(res,+$('#qForms').value||1);
  res.form=GRADE.formOf(st.arc.filter(x=>x.kind==='qs'&&x.title===title).length);
- if(exam)res.grading={code:1+Math.floor(Math.random()*4094),roster:'',res:{},scale:M,mode:'paper',pmax:GRADE.paperMax(res)};
+ if(exam)res.grading={code:1+Math.floor(Math.random()*4093),roster:'',res:{},scale:M,mode:'paper',pmax:GRADE.paperMax(res)};
  putArc(res);show(res);setSt('#qsSt','جاهزة ✓ ومحفوظة في الأرشيف','ok');
 });
 
