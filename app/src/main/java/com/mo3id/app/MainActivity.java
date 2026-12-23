@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
                 String u = request.getUrl().toString();
                 if (u.startsWith("file:") || u.startsWith(HOST)) return false;
                 // روابط واتساب (رسائل أولياء الأمور) تُفتح بتطبيق واتساب، وباقي الروابط لا تُفتح داخل البرنامج
+                if (u.startsWith("tel:")) { try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(u))); } catch (Exception ignored) { } return true; }
                 if (u.startsWith("https://wa.me/") || u.startsWith("whatsapp:") || u.startsWith("https://api.whatsapp.com/")) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
                     catch (Exception e) { Toast.makeText(MainActivity.this, "واتساب غير مثبّت على الهاتف", Toast.LENGTH_LONG).show(); }
