@@ -289,6 +289,9 @@ public class MainActivity extends Activity {
         public void checkUpdate() { MainActivity.this.checkUpdate(true); }
 
         @JavascriptInterface
+        public void exitApp() { runOnUiThread(() -> { try { finishAndRemoveTask(); } catch (Exception e) { finish(); } }); }
+
+        @JavascriptInterface
         public void reload() { runOnUiThread(() -> web.loadUrl(HOST + "index.html")); }
 
         @JavascriptInterface
