@@ -790,15 +790,35 @@ function tocDetect(lines){
  units.forEach(x=>{if(!x.lessons.length)x.lessons=[x.name]});
  return units;
 }
+function enTitle(l){let t=String(l).replace(/^.*?\bLesson\s*\d{1,2}\b\s*/i,'').split(/\s+/).filter(Boolean);const W=/^[A-Za-z][a-z'’]*[.?!,]?$/;
+ const st0=(w,nx)=>/^([A-Z][a-z'’]+)[.?!,]?$/.test(w)&&(w.replace(/[^A-Za-z]/g,'').length>3||ESH.has(w.replace(/[^A-Za-z]/g,'')))||/^I[’']m$/.test(w)||/^(A|An|I)$/.test(w)&&/^[a-z]{2,}/.test(nx||'');
+ let i=0;while(i<t.length&&!st0(t[i],t[i+1]))i++;t=t.slice(i);let j=0;while(j<t.length&&W.test(t[j]))j++;t=t.slice(0,j);
+ let s=t.join(' ').replace(/,$/,'').replace(/[’']$/,'');if(/^(Are|Is|Do|Does|Can|What|Where|When|Who|How|Which|Why)\b/.test(s)&&!/[.?!]$/.test(s)&&t.length>=3&&/[’']$/.test(t[t.length-1]))s+='?';const SH2=/^(of|in|on|at|to|is|my|we|go|do|up|me|be|it|an|or|so|no|he|us|am|by|as|if|oh|hi|Mr|Ms|Dr|My|We|Go|Do|It|In|On|At|Is|He|No|So|An|Or|Hi|Oh)$/;const bad=w=>{if(/[’']/.test(w))return false;const c=w.replace(/[^A-Za-z]/g,'');return c.length===2&&!SH2.test(c)||c.length===1&&!/^[AaI]$/.test(c)};while(t.length>1&&bad(t[t.length-1]))t.pop();if(t.some(bad))return '';{const q=/[’']$/.test(s)&&!/[’']$/.test(t.join(' '))?'':s.slice(-1)==='?'&&t.join(' ').slice(-1)!=='?'?'':'';s=t.join(' ').replace(/,$/,'');if(/^(Are|Is|Do|Does|Can|What|Where|When|Who|How|Which|Why)\b/.test(s)&&/[’']$/.test(s)&&t.length>=3)s=s.replace(/[’']$/,'?');else s=s.replace(/[’']$/,'')}
+ return t.length>=1&&t.length<=8&&s.length>=4&&!/^(Look|Listen|Read|Write|Talk|Ask|Say|Match|Point|Answer|Complete|Tick)\b/.test(s)?s:''}
+function enPages(text,eu,endPg){const P=text.split('\f'),EXA=/^\W{0,3}A\b.{0,6}?\b(Listen|Look|Read|Write|Talk|Ask|Say|Match|Point|Play|Sing|Draw|Complete|Work|Choose|Find|Tick|Circle|Colou?r|Number|Trace|Copy|Answer)\b/,LN=/\bLesson\s*(\d{1,2})\b/i;
+ const st=[];P.forEach((p,pi)=>{const L=p.split('\n').map(x=>x.trim()).filter(x=>x.replace(/[^A-Za-z]/g,'').length>=2).slice(0,5);let ttl='',ok=false,no=0;
+  for(let j=0;j<3&&j<L.length;j++){const m=L[j].match(LN);if(m){ok=true;no=+m[1];ttl=enTitle(L[j])||ttl}}
+  for(let j=0;j<4&&j<L.length;j++){if(EXA.test(L[j])){if(j>0){ok=true;ttl=ttl||(j>1&&/^[a-z]/.test(L[j-1])?enTitle(L[j-2]+' '+L[j-1]):'')||enTitle(L[j-1])||(j>1?enTitle(L[j-2]):'')}break}}
+  if(ttl&&!/[.?!]$/.test(ttl)){const k=L.findIndex(x=>x.includes(ttl.split(' ').pop()));if(k>=0&&L[k+1]&&/^[a-z]/.test(L[k+1])&&!EXA.test(L[k+1])){const j2=enTitle(ttl+' '+L[k+1]);if(j2&&j2.length>ttl.length)ttl=j2}}
+  if(/\b(t?ranscripts?|dictionary|glossary)\b/i.test(L.slice(0,2).join(' ')))ok=false;if(ok)st.push({pi:pi+1,ttl,no})});
+ if(!st.length)return 0;
+ const pu=eu.filter(u=>u.pg).sort((a,b)=>a.pg-b.pg),first=pu[0].pg,s0=st.find(x=>x.pi>=first-3)||st[0],off=s0.pi-first;
+ /* عناوين متكرّرة في وحدات كثيرة = أقسام ثابتة (Check my understanding…) لا دروس */
+ const cnt={};st.forEach(x=>{if(x.ttl)cnt[x.ttl.toLowerCase()]=(cnt[x.ttl.toLowerCase()]||0)+1});
+ let n=0;st.forEach(x=>{if(endPg&&x.pi>=endPg+off)return;const u=[...pu].reverse().find(u=>u.pg+off<=x.pi);if(!u)return;const k=x.ttl.toLowerCase();if(x.ttl&&(cnt[k]>1&&cnt[k]>=Math.min(3,pu.length)||/^(check my|let['’]s (sing|check|play|talk|chant)|project|revision|review|word ?list|self[- ]?check|my dictionary|your dictionary|transcripts?)\b/i.test(x.ttl)))return;
+  const nm=x.ttl||(x.no?'Lesson '+x.no:'');if(!nm||u.lessons.includes(nm))return;u.lessons.push(nm);n++});
+ return n}
 function detect(text){
  const lines=String(text).split(/\n/).map(l=>l.trim()).filter(Boolean);
  /* كتب الإنجليزي: Unit / Lesson */
  {const EU=/^(?:unit|chapter|module)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b\s*[:\-–.]?\s*(.*)$/i,EL=/^(?:lesson|topic)\s+(\d{1,2})\b\s*[:\-–.]?\s*(.*)$/i;
-  const tidy=t=>String(t||'').replace(/[.…_·]{2,}.*$/,'').replace(/\s+\d{1,3}\s*$/,'').replace(/[،,]/g,' ').replace(/\s+/g,' ').trim();
+  const tidy=t=>String(t||'').replace(/\s+(?:page|p\.|pp\.)\s*\d*\s*$/i,'').replace(/[.…_·]{2,}.*$/,'').replace(/\s+\d{1,3}\s*$/,'').replace(/[،,]/g,' ').replace(/\s+/g,' ').trim();
   const eu=[],seenU=new Set(),seenL=new Set();let cu=null;
-  lines.forEach(l=>{let m=l.match(EU);if(m){const nm=tidy(m[2]),k=m[1].toLowerCase();if(seenU.has(k)){cu=eu.find(u=>u.k===k);return}seenU.add(k);cu={k,name:('Unit '+m[1]+(nm?' – '+nm:'')),lessons:[]};eu.push(cu);return}
+  let endPg=0;lines.forEach(l=>{let m=l.match(/^(?:transcripts?|your dictionary|dictionary|word ?list|glossary|answer key)\b.*?\bpage\s*(\d{1,3})\s*$/i);if(m){if(!endPg||+m[1]<endPg)endPg=+m[1];return}m=l.match(EU);if(m){const nm=tidy(m[2]),k=m[1].toLowerCase();if(seenU.has(k)){cu=eu.find(u=>u.k===k);return}seenU.add(k);const pg=(m[2].match(/\bpage\s*(\d{1,3})\s*$/i)||[])[1];cu={k,name:('Unit '+m[1]+(nm?' – '+nm:'')),lessons:[],pg:pg?+pg:0};eu.push(cu);return}
    m=l.match(EL);if(m){const nm=tidy(m[2]);if(!nm||nm.split(' ').length>9)return;const k=m[1]+'|'+nm.toLowerCase();if(seenL.has(m[1]))return;seenL.add(m[1]);if(!cu){cu={k:'0',name:'Unit 1',lessons:[]};eu.push(cu)}cu.lessons.push(nm)}});
-  const nL=eu.reduce((a,u)=>a+u.lessons.length,0);
+  let nL=eu.reduce((a,u)=>a+u.lessons.length,0);
+  /* كتاب مصوَّر بلا عناوين «Lesson» مقروءة: الدرس يبدأ بصفحة عنوانها يليه التمرين A */
+  if(nL<2&&eu.length>=2&&eu.filter(u=>u.pg).length>=2&&/\f/.test(text)){const keep=eu.map(u=>u.lessons);eu.forEach(u=>u.lessons=[]);const ls=enPages(String(text),eu,endPg);if(!ls)eu.forEach((u,i)=>u.lessons=keep[i]);if(ls)nL=ls}
   if(nL>=2||eu.length>=2){eu.forEach(u=>{if(!u.lessons.length)u.lessons=[u.name.replace(/^Unit \d+\s*–\s*/,'')]});return {split:false,all:eu.map(u=>u.name+': '+u.lessons.join('، ')).join('\n'),count:eu.length,en:true}}}
  const toc=tocDetect(lines),fmt0=a=>a.map(u=>u.name+': '+u.lessons.join('، ')).join('\n');
  if(toc&&toc.length)return {split:false,all:fmt0(toc),count:toc.length,toc:true};
@@ -826,7 +846,16 @@ function locate(text,names){
   /* الفهرس: أطول سلسلة أسماء متقاربة (كل اسم بعد السابق بأقل من ١٥٠ حرفاً) */
   let best=0;for(let j=0;j<occ.length;j++){const ids=new Set([occ[j][1]]);let k=j;while(k+1<occ.length&&occ[k+1][0]-(occ[k][0]+occ[k][2])<150&&!ids.has(occ[k+1][1])){k++;ids.add(occ[k][1])}if(ids.size>best){best=ids.size;toc=[occ[j][0],occ[k][0]+occ[k][2]+1]}}
   if(best<Math.max(3,Math.ceil(N.length*.4)))toc=[0,0]}
- const how=[],pos=N.map((k,i)=>{if(k.length<3){how.push('none');return -1}
+ /* كتب الإنجليزي المصوّرة: عنوان الدرس في رأس الصفحة، فنبحث في أوائل الصفحات أولاً وبالترتيب */
+ const HP=new Array(N.length).fill(-1);
+ if(/\f/.test(src)&&names.filter(x=>/[A-Za-z]{3}/.test(x)&&!/[ء-ي]/.test(x)).length>=names.length*.7){
+  const heads=[0];for(let i=0;i<src.length;i++)if(src[i]==='\f')heads.push(i+1);
+  const t2=si=>{let lo=0,hi=map.length-1;while(lo<hi){const m=(lo+hi)>>1;if(map[m]<si)lo=m+1;else hi=m}return lo};let hk=0;
+  names.forEach((nm,i)=>{const L=String(nm).match(/^Lesson\s+(\d{1,2})$/i);for(let h=hk;h<heads.length;h++){const a=heads[h],seg=src.slice(a,a+160);let p=-1;
+   if(L){const m=seg.match(new RegExp('\\bLesson\\s*'+L[1]+'\\b','i'));if(m)p=a+m.index}else if(N[i].length>=4){const q=normMap(seg),j=q.n.indexOf(N[i]);if(j>=0)p=a+q.map[j]}
+   if(p>=0){HP[i]=t2(p);hk=h+1;break}}});
+  if(HP.filter(x=>x>=0).length<N.length*.5)HP.fill(-1)}
+ const how=[],pos=N.map((k,i)=>{if(HP[i]>=0){how.push('exact');return HP[i]}if(k.length<3){how.push('none');return -1}
   const occ=[];let p=T.indexOf(k);while(p>=0){if(!(p>=toc[0]&&p<toc[1]))occ.push(p);p=T.indexOf(k,p+1)}
   if(occ.length){const line=occ.find(q=>q===0||T[q-1]===' '&&/[\n\f]/.test(src[map[q-1]]||'\n'))??occ.find(q=>{const w=T.slice(q+k.length,q+k.length+200);return !N.some((o,j)=>j!==i&&o.length>3&&w.includes(o))})??occ[0];how.push('exact');return line}
   const ws=k.split(' ').filter(w=>w.length>=3);if(ws.length>=2){const need=Math.max(2,Math.ceil(ws.length*.75));let q=T.indexOf(ws[0]);
@@ -844,8 +873,19 @@ function locate(text,names){
 /* ---------- material ---------- */
 const STOP=new Set('الدرس الدروس الوحدة الفصل الصفحة الكتاب التمرين التمارين النشاط السؤال الأسئلة بحيث عليه عليها عليهم فيه فيها منه منها إليه إليها لكي لأن لان أكثر أقل الآخر الأخرى خلال حول بعد قبل فوق تحت أمام وراء الذي التي الذين هذا هذه ذلك تلك هناك هنا على إلى الى عن من في مع ثم أو أم بل لكن حتى إذا اذا كان كانت يكون تكون ليس لم لن قد كل بعض غير بين عند حيث كما مثل أيضا أيضاً جداً جدا وهو وهي هو هي هم نحن أنت أنا التي ماذا متى أين كيف لماذا عدد الآتي الآتية يأتي فيما'.split(' '));
 const isHead=s=>/^(الدرس|الفصل|الوحدة|الباب|تمارين|تمرين|نشاط|أسئلة|اسئلة|المحتويات|الصفحة)/.test(s);
+/* تنظيف جملة إنجليزية من شوائب القراءة الضوئية: حرف التمرين والرموز في أولها، وتُرفض إن بقيت مشوّهة */
+const EINS=/\b(listen and|look and|read and|ask and answer|and say|and complete|and match|and point|and write|and find|and tick|and circle|talk about|write the|write about|tell your partner|say the|point to|match the|tick the|circle the|answer the|complete the|work in pairs|with your partner|the correct|the pictures?|the words?|the sentences?|the text)\b/i;
+const ESH=new Set('The He She It We You They His Her Our Its My Mr Mrs Ms Dr How Who Why Yes No Can Do Is Are Has Was In On At To For And But So Let All One Two Six Ten Our Old New Big Hi Oh Now Then Each Any Few May Did Get Go Put See Say'.split(' ')),ECAP=/^(TV|UK|USA|OK|PE|ICT|DVD|CD|PC)$/;
+function enSent(s0,freq){const raw=String(s0).trim();if(/^\W{0,2}\d{1,2}\b/.test(raw))return '';let t=raw.split(/\s+/);
+ const ok0=(w,nx)=>/^([A-Z][a-z'’]+[,.]?|I|I[’']m|I[’']ve|I[’']ll)$/.test(w)&&(w.replace(/[^A-Za-z]/g,'').length>3||/^I/.test(w)&&w.length<=4||ESH.has(w.replace(/[^A-Za-z]/g,''))||(freq&&freq[w.replace(/[^A-Za-z]/g,'').toLowerCase()]||0)>=2)||/^(A|An)$/.test(w)&&/^[a-z]{2,}/.test(nx||'');
+ let i=0;while(i<t.length&&i<5&&!ok0(t[i],t[i+1]))i++;if(i>=t.length||!ok0(t[i],t[i+1]))return '';t=t.slice(i);
+ const s=t.join(' ');if(!/[.?!]$/.test(s)||t.length<4||t.length>30)return '';
+ const good=t.filter(w=>/^["“(]?[A-Za-z][a-z'’]*[.,?!;:")”]*$/.test(w)||/^[A-Z]{2,3}[.,?!]?$/.test(w)||/^\d{1,4}[.,]?$/.test(w)).length;
+ if(t.some((w,j)=>/[®©@|\[\]{}<>=+~^#$%&*\\]/.test(w)||j>0&&/^[A-Z][a-z]?$/.test(w.replace(/[^A-Za-z]/g,''))&&!/^(A|I|Mr|Ms|Dr|My|In|On|At|It|He|We|No|So|Oh|Hi)$/.test(w.replace(/[^A-Za-z]/g,''))||j>0&&/^A$/.test(w)&&/^(were|was|is|are|has|have|had|can)\b/.test(t[j+1]||'')))return '';if(t.some(w=>{const c=w.replace(/[^A-Za-z]/g,'');return c.length===1&&!/^[aAI]$/.test(c)&&!/^\d/.test(w)||/^[A-Z]{2,4}$/.test(c)&&!ECAP.test(c)}))return '';if(good/t.length<.9||t.some(w=>/\d[A-Za-z]{2,}|[A-Za-z]\d/.test(w)&&!/^\d+(st|nd|rd|th)\b/.test(w)))return '';if(EINS.test(s)||/^(Exercise|Activity|Unit|Lesson|Page|Look|Listen|Read|Write|Match|Complete|Answer|Say|Ask|Talk|Point|Tick|Circle|Choose|Draw|Colou?r|Sing|Play|Find|Work|Tell|Check|Make)\b/.test(s))return '';return s}
 function matOf(src){
- const raw=String(src||'').replace(/\f/g,'\n');
+ let raw=String(src||'').replace(/\f/g,'\n');
+ const EN=(raw.match(/[A-Za-z]/g)||[]).length>(raw.match(/[ء-ي]/g)||[]).length*2;
+ if(EN)return matEn(raw);
  const parts=raw.split(/(?<=[.!؟?])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
  const sent=[],ques=[],exprs=[];const words=new Set();
  const ENS=new Set('the and that this with from have your what when where which there their they them then than about into will would could should these those very some much many just also only like make made does done been were here each other because after before while'.split(' '));
@@ -872,10 +912,20 @@ function material(t){
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),P=a=>a[R(0,a.length-1)];
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 function near(a,k){const s=new Set([a]),o=[];let g=0;const sp=Math.max(2,Math.round(a*.1));while(o.length<k&&g++<99){const v=a+P([-1,1])*R(1,sp);if(v>=0&&!s.has(v)){s.add(v);o.push(v)}}return o}
+function matEn(raw){
+ const txt=raw.replace(/([A-Za-z,])[ \t]*\n[ \t]*(?=[a-z])/g,'$1 '),freq={};(txt.match(/[A-Za-z]{3,}/g)||[]).forEach(w=>{const c=w.toLowerCase();freq[c]=(freq[c]||0)+1});
+ const sent=[],ques=[],words=new Set(),props=new Set(),ENS=new Set('you are his her our its was were has had can get got for all not but too one two lot lots any him she they them who how why yes did does said says let lets the and that this with from have your what when where which there their they them then than about into will would could should these those very some much many just also only like make made does done been were here each other because after before while'.split(' '));
+ const JUNK=/isbn|www\.|\b(committee|photograph\w*|images|printed|printing|ministry|edition|copyright|publisher|publishing|acknowledg\w*|illustrat\w*|authors?|editors?|editorial|adaptation|design(ed|er)?|rights reserved|curriculum|directorate|garnet)\b/i;
+ txt.split(/(?<=[.!?])\s+|\n+/).forEach(p=>{if(JUNK.test(p))return;const s=enSent(p,freq);if(!s)return;if(/\?$/.test(s)){if(!ques.includes(s))ques.push(s)}else if(s.length>=15&&s.length<=200&&!sent.includes(s))sent.push(s);
+  s.split(/\s+/).forEach((w0,j)=>{const w=w0.replace(/[^A-Za-z]/g,'');if(w.length<3||/['’]/.test(w0.replace(/[’']$/,'')))return;const c=w.toLowerCase();if(ENS.has(c)||c.length>12||(freq[c]||0)<2)return;if(j>0&&/^[A-Z][a-z]+$/.test(w))props.add(w);else if(!/^[A-Z]/.test(w)||new RegExp('\\b'+c+'\\b').test(txt))words.add(c)})});
+ props.forEach(w=>{words.delete(w.toLowerCase());words.add(w)});
+ /* جمل «صح» أكثر أماناً: نستبعد الجمل المأخوذة من تمارين صح/خطأ */
+ return {sent,ques,exprs:[],words:[...words]};
+}
 function clozeEn(s,words){const toks=s.split(/\s+/),ENS=/^(the|and|that|this|with|from|have|your|what|when|where|which|there|their|they|them|then|than|about|into|will|would|could|should|these|those|very|some|much|many|just|also|only|like|is|are|am|was|it|a|an|to|of|in|on|at|my|me|you|he|she|we|i|do|does|yes|no|not)$/i;
  const all=toks.map((w,i)=>[w.replace(/[^A-Za-z']/g,''),i]).filter(([c,i])=>c.length>=3&&!ENS.test(c));if(!all.length)return null;
  const [w,i]=P(all);const raw=toks[i].replace(/[.,:;!?]+$/,''),tail=toks[i].slice(raw.length),q=toks.map((x,j)=>j===i?'____'+tail:x).join(' '),lw=w.toLowerCase(),inS=new Set(toks.map(x=>x.replace(/[^A-Za-z']/g,'').toLowerCase()));
- const cap=/^[A-Z]/.test(raw),fx=x=>cap?x[0].toUpperCase()+x.slice(1):x;const pool=words.filter(x=>/^[a-z']+$/.test(x)&&x.length<=12&&x!==lw&&!inS.has(x)&&Math.abs(x.length-lw.length)<=3);return {q,a:raw,w:lw,pool:sh(pool).slice(0,3).map(fx),en:1}}
+ const cap=/^[A-Z]/.test(raw),prop=cap&&i>0&&words.some(x=>/^[A-Z]/.test(x)),fx=x=>cap?x[0].toUpperCase()+x.slice(1):x;const pool=words.filter(x=>(prop?/^[A-Z][a-z]+$/.test(x)&&x.toLowerCase()!==lw&&!inS.has(x.toLowerCase()):/^[a-z']+$/.test(x))&&x.length<=12&&x!==lw&&!inS.has(x)&&Math.abs(x.length-lw.length)<=3);return {q,a:raw,w:lw,pool:sh(pool).slice(0,3).map(fx),en:1}}
 function cloze(s,words){if((s.match(/[A-Za-z]/g)||[]).length>(s.match(/[ء-ي]/g)||[]).length)return clozeEn(s,words);
  const toks=s.split(/\s+/),all=toks.map((w,i)=>[clean(w).replace(/[^ء-ي]/g,''),i]).filter(([c,i])=>i>0&&c.length>=4&&!STOP.has(c));
  /* نفضّل الأسماء (ال…) ونتجنب كلمات تبدي بواو العطف مثل «وتسمى» */
@@ -892,8 +942,9 @@ function gen(t,type){
  if(type==='fill'){if(ex&&Math.random()<.5)return {t:'fill',q:`${ex.a} ${ex.op} ____ = ${ex.r}`,a:String(ex.b)};if(s){const c=cloze(s,M.words);if(c)return {t:'fill',q:c.q,a:c.a}}}
  if(type==='mcq'){if(ex&&Math.random()<.5)return mc(`ناتج ${ex.a} ${ex.op} ${ex.b} هو:`,String(ex.r),near(ex.r,3).map(String));if(s){const c=cloze(s,M.words);if(c&&c.pool.length>=2)return mc((c.en?'':'اختر الكلمة المناسبة للفراغ: ')+c.q,c.a,c.pool.map(x=>x))}if(ex)return mc(`ناتج ${ex.a} ${ex.op} ${ex.b} هو:`,String(ex.r),near(ex.r,3).map(String))}
  if(type==='tf'){if(ex&&Math.random()<.5){const ok=Math.random()<.5,v=ok?ex.r:near(ex.r,1)[0];return {t:'tf',q:`${ex.a} ${ex.op} ${ex.b} = ${v}`,a:ok?'صح':'خطأ',x:ok?'':'الصحيح: '+ex.r}}
-  if(s){const ok=Math.random()<.5;if(ok)return {t:'tf',q:s,a:'صح'};const nm=s.match(/[0-9٠-٩]+/);if(nm){const v=+AR(nm[0]);return {t:'tf',q:s.replace(nm[0],String(v+R(1,9))),a:'خطأ',x:'الصحيح: '+nm[0]}}
-   const c=cloze(s,M.words);if(c&&c.pool.length)return {t:'tf',q:c.q.replace('____',c.pool[0]),a:'خطأ',x:(c.en?'Correct: ':'الصحيح: ')+c.a};return {t:'tf',q:s,a:'صح'}}}
+  if(s){const ok=Math.random()<.5;if(ok)return {t:'tf',q:s,a:'صح'};const enS=/[A-Za-z]{3}/.test(s)&&!/[ء-ي]/.test(s),nm=s.match(enS?/\d[\d,]*/:/[0-9٠-٩]+/);if(nm&&!(enS&&/,/.test(nm[0]))){const v=+AR(nm[0]);return {t:'tf',q:s.replace(nm[0],String(v+R(1,9))),a:'خطأ',x:(enS?'Correct: ':'الصحيح: ')+nm[0]}}
+   if(enS&&/n[’']t\b|\bnot\b|\bnever\b/i.test(s))return {t:'tf',q:s,a:'صح'};
+   const c=cloze(s,M.words);if(c&&c.en&&/^____/.test(c.q))return {t:'tf',q:s,a:'صح'};if(c&&c.pool.length)return {t:'tf',q:c.q.replace('____',c.pool[0]),a:'خطأ',x:(c.en?'Correct: ':'الصحيح: ')+c.a};return {t:'tf',q:s,a:'صح'}}}
  if(type==='word'){if(M.ques.length)return {t:'word',q:P(M.ques),a:'يُصحَّح من المعلم'}}
  if(ex)return {t:'calc',q:`${ex.a} ${ex.op} ${ex.b} = ____`,a:String(ex.r)};
  if(s){const c=cloze(s,M.words);if(c)return {t:'fill',q:c.q,a:c.a}}
@@ -2667,7 +2718,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'لم تحفظ نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' فيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظه في ذاكرة خارجية أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#abTop').onclick=aboutTop;if(window.AndroidBridge){$("#exTop").style.display="";document.body.classList.add("hasexit");$('#exTop').onclick=()=>exitAsk()}backGuard();$('#caTop').onclick=calTop;todayBar();$('#atTop').onclick=()=>sheetOpen('📋 الحضور اليومي',c=>GRADE.attPanel(c),{full:true});document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'25/12 14:28';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#abTop').onclick=aboutTop;if(window.AndroidBridge){$("#exTop").style.display="";document.body.classList.add("hasexit");$('#exTop').onclick=()=>exitAsk()}backGuard();$('#caTop').onclick=calTop;todayBar();$('#atTop').onclick=()=>sheetOpen('📋 الحضور اليومي',c=>GRADE.attPanel(c),{full:true});document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'25/12 15:11';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','تعذّر التحقق، تأكد من الاتصال بالإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هذه نسخة ملف (بدون إنترنت). تصل التحديثات إلى التطبيق وصفحة الموقع فقط.';return}
