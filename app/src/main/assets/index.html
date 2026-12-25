@@ -179,6 +179,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .todayb{width:100%;font-size:13px;color:var(--chalk);opacity:.9;margin-top:6px;cursor:pointer;line-height:1.7}.todayb b{color:var(--hacc)}
 header{position:relative}#exTop{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:5;background:#c8362b!important;border-color:#c8362b!important;color:#fff!important;font-weight:700;padding:6px 14px!important;min-height:38px;border-radius:999px!important;margin:0!important;box-shadow:0 2px 8px rgba(0,0,0,.25)}body.hasexit .modes{padding-top:44px}
 .exitt{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;z-index:9999;font-size:15px}
+.ltr{unicode-bidi:isolate;display:inline-block;text-align:left}
 .calh{display:flex;justify-content:space-between;align-items:center;text-align:center;gap:6px;margin:0 0 10px}.calh button{margin:0}.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cw{text-align:center;font-size:11px;color:var(--mut);padding:2px 0}
 .cd{margin:0!important;min-height:50px;padding:3px 0!important;border-radius:9px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-weight:400}.cd b{font-size:15px}.cd small{font-size:10px;color:var(--mut)}.cd.e{border:0!important;background:none!important}.cd.wk{opacity:.6}.cd.hol{background:rgba(200,54,43,.14)!important;border-color:#c8362b!important}.cd.tdy{box-shadow:0 0 0 2px var(--yel)}.cd.sel{outline:2px solid var(--ink)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle}.cd .dot{position:absolute;top:4px;left:4px}.dot.r{background:#c8362b}.dot.p{background:#8e44ad}.dot.b{background:#2f80ed}.calk{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:8px 0;color:var(--mut)}
@@ -849,11 +850,13 @@ function matOf(src){
  const sent=[],ques=[],exprs=[];const words=new Set();
  const ENS=new Set('the and that this with from have your what when where which there their they them then than about into will would could should these those very some much many just also only like make made does done been were here each other because after before while'.split(' '));
  const INS=/^(exercise|activity|look|read|match|fill|write|listen|circle|choose|answer|complete|say|draw|colour|color|tick|point|ask|sing|play|unit|lesson|page)\b[^:]*:?\s*/i;
- parts.forEach(s0=>{let s=s0;const lat0=(s.match(/[A-Za-z]{2,}/g)||[]);if(lat0.length&&INS.test(s)){const r=s.replace(INS,'').trim();if(/[?]$/.test(r)&&r.split(' ').length>=3){s=r}else return}const lat=(s.match(/[A-Za-z]{2,}/g)||[]),ara=(s.match(/[ء-ي]{2,}/g)||[]),en=lat.length>ara.length,a=en?lat:ara;
+ const JUNK=/[|©@]|isbn|www\.|\b(committee|photograph\w*|images|printed|printing|ministry|edition|copyright|publisher|acknowledg\w*|illustrat\w*|authors?|editors?|editorial|adaptation|design(ed|er)?|rights reserved|curriculum|directorate)\b/i;
+ const junk=s=>{if(JUNK.test(s))return true;const ws=s.match(/[A-Za-z]{2,}/g)||[];if(ws.length<3)return false;const cap=ws.filter(w=>/^[A-Z]/.test(w)).length,up=ws.filter(w=>w.length>1&&w===w.toUpperCase()).length;return cap/ws.length>.6||up/ws.length>.3};
+ parts.forEach(s0=>{let s=s0;const lat0=(s.match(/[A-Za-z]{2,}/g)||[]);if(lat0.length>=2&&junk(s))return;if(lat0.length&&INS.test(s)){const r=s.replace(INS,'').trim();if(/[?]$/.test(r)&&r.split(' ').length>=3){s=r}else return}const lat=(s.match(/[A-Za-z]{2,}/g)||[]),ara=(s.match(/[ء-ي]{2,}/g)||[]),en=lat.length>ara.length,a=en?lat:ara;
   if(/[؟?]$/.test(s)&&a.length>=3&&s.length<220)ques.push(s);
   else if(!isHead(s)&&a.length>=(en?4:5)&&s.length>=(en?15:25)&&s.length<=200&&!/_{2,}/.test(s))sent.push(s.replace(/^[-–•·*]\s*/,''));
   a.forEach(w=>{if(en){const c=w.toLowerCase();if(c.length>=3&&!ENS.has(c))words.add(c);return}const c=clean(w);if(c.length>=4&&!STOP.has(c)&&!/^و?ال?$/.test(c))words.add(c)})});
- const N=AR(raw);let m;const rx=/(?<![\d+\-−×xX\*÷\/]\s{0,3})(\d{1,5})\s*([+\-−×xX\*÷\/])\s*(\d{1,5})(?!\d)(?!\s*[+\-−×xX\*÷\/]\s*\d)/g;
+ const N=AR(raw);let m;if(typeof window!=='undefined'&&window.mo3idIsMath&&!window.mo3idIsMath())return {sent,ques,exprs,words:[...words]};const rx=/(?<![\d+\-−×xX\*÷\/]\s{0,3})(\d{1,5})\s*([+\-−×xX\*÷\/])\s*(\d{1,5})(?!\d)(?!\s*[+\-−×xX\*÷\/]\s*\d)/g;
  while((m=rx.exec(N))){const a=+m[1],b=+m[3],o=m[2];let op=/[×xX*]/.test(o)?'×':/[÷\/]/.test(o)?'÷':o==='+'?'+':'−',r;
   if(op==='+')r=a+b;else if(op==='−'){if(a<b)continue;r=a-b}else if(op==='×'){if(a>999&&b>9)continue;r=a*b}else{if(!b||a%b)continue;r=a/b}
   const k=a+op+b;if(!exprs.some(e=>e.k===k))exprs.push({k,a,b,op,r})}
@@ -898,7 +901,8 @@ function gen(t,type){
 }
 function mc(q,a,w){const o=[...new Set([String(a),...w.map(String)])].slice(0,4);return {t:'mcq',q,a:String(a),o:sh(o)}}
 function genMany(t,types,n){const out=[],seen=new Set();let g=0;while(out.length<n&&g++<n*15){const x=gen(t,P(types));if(!seen.has(x.q)){seen.add(x.q);out.push(x)}}return out}
-const toQA=x=>({q:x.t==='mcq'?`${x.q} (${x.o.join(' ، ')})`:x.t==='tf'?`صح أم خطأ: ${x.q}`:x.q,a:x.a+(x.x?' — '+x.x:'')});
+const LAT=s=>(String(s).match(/[A-Za-z]/g)||[]).length>(String(s).match(/[ء-ي]/g)||[]).length*2;
+const toQA=x=>{const en=LAT(x.q);return {q:x.t==='mcq'?`${x.q} (${x.o.join(en?', ':' ، ')})`:x.t==='tf'?(en?`True or False: ${x.q}`:`صح أم خطأ: ${x.q}`):x.q,a:(en&&x.t==='tf'?(x.a==='صح'?'True':'False'):x.a)+(x.x?' — '+(en?String(x.x).replace('الصحيح:','Correct:'):x.x):'')}};
 const S=(step,teacher,board,student)=>({step,teacher,board,student});
 function lecture(t,kind,prev,bankLecture){
  const M=material(t),main=kind==='main';
@@ -1376,6 +1380,7 @@ function weighted(M,counts){const n=counts.length;if(!n)return [];const step=M>=
  while(d<0){const i=fl.indexOf(Math.max(...fl));fl[i]--;d++}
  return fl.map(x=>x*step)}
 /* إعادة ترتيب الأسئلة بأقسام الورقة: عمودي، أفقي مع تحقق، نمط ومربعات، فراغات، اختيار، صح/خطأ، أجب، مسائل */
+const ENG=r=>/إنجليز|انجليز|انكليز|إنكليز|english/i.test(String(r&&r.subj||''));
 function iraqi(r,M){
  const pool=[];(r.sections||[]).forEach(s=>(s.questions||[]).forEach(q=>pool.push({...q,lay:shape(q,s.type)})));
  const by=k=>pool.filter(q=>q.lay===k),secs=[],NMOP={'\u2212':'الطرح','+':'الجمع','\u00D7':'الضرب','\u00F7':'القسمة'};
@@ -1385,7 +1390,7 @@ function iraqi(r,M){
  if(vert.length){const ops=[...new Set(vert.map(q=>parseAr(q.q).op))];secs.push({type:'calc',title:ops.length===1?'أوجد ناتج '+NMOP[ops[0]]+':':'أوجد الناتج:',questions:vert.map(q=>({...q,lay:'vert'}))})}
  if(chk.length){const ops=[...new Set(chk.map(q=>parseAr(q.q).op))];secs.push({type:'calc',title:'أوجد الناتج، ثم تحقق من صحة الحل باستعمال '+(ops.length===1?(ops[0]==='\u2212'?'الجمع':'الطرح'):'العملية العكسية')+':',questions:chk.map(q=>({...q,lay:'check'}))})}
  const pats=by('pattern'),PK=by('box').length?1:3;pats.slice(PK).forEach(x=>pool.splice(pool.indexOf(x),1));const mix=[...pats.slice(0,PK),...by('box')];if(mix.length)secs.push({type:'fill',title:mix.every(q=>q.lay==='box')?'اكتب العدد المناسب في المربع:':mix.every(q=>q.lay==='pattern')?'صف قاعدة النمط، ثم أكمله:':'',questions:mix});
- [['fill','املأ الفراغات بما يناسب:'],['mcq','اختر الإجابة الصحيحة:'],['tf','ضع كلمة (صح) أمام العبارة الصحيحة وكلمة (خطأ) أمام العبارة الخاطئة:'],['short','أجب عما يأتي:']].forEach(([k,t])=>{const a=by(k);if(a.length)secs.push({type:k,title:t,questions:a})});
+ (ENG(r)?[['fill','Fill in the blanks with suitable words:'],['mcq','Choose the correct answer:'],['tf','Write (True) or (False):'],['short','Answer the following questions:']]:[['fill','املأ الفراغات بما يناسب:'],['mcq','اختر الإجابة الصحيحة:'],['tf','ضع كلمة (صح) أمام العبارة الصحيحة وكلمة (خطأ) أمام العبارة الخاطئة:'],['short','أجب عما يأتي:']]).forEach(([k,t])=>{const a=by(k);if(a.length)secs.push({type:k,title:t,questions:a})});
  const w=by('word');if(w.length)secs.push({type:'word',title:(w.length===1?'حل المسألة الآتية':w.length===2?'حل المسألتين الآتيتين':'حل المسائل الآتية')+(w.some(q=>/[0-9\u0660-\u0669]/.test(q.q))?'، ثم تحقق من صحة الحل:':':'),questions:w});
  const mk=M?weighted(M,secs.map(s=>s.questions.length)):[];secs.forEach((s,i)=>s.marks=M?mk[i]:0);
  r.sections=secs;r.paper=true;if(M){r.exam=true;r.maxMark=M}return r}
@@ -1489,7 +1494,7 @@ async function scanPaper(file,r,o={}){
  if(r.restored)return {code:id.code,sid:0,hint:id.sid,pm,amb,preview:pc.toDataURL('image/jpeg',.7)};
  return {code:id.code,sid:id.sid,pm,amb,preview:pc.toDataURL('image/jpeg',.7)}}
 /* ---------- رسم الورقة ---------- */
-function paper(r,o={}){
+function paper(r,o={}){const EN=ENG(r),TFA=a=>EN?String(a).replace(/^صح$/,'True').replace(/^خطأ$/,'False'):a;
  const esc=E.esc,D=E.D,T=E.T,A=o.answers,stu=o.stu||null,secs=o.sections||r.sections||[],S=r.exam?scaleOf(r):0,mk=r.exam?planOf(r):[];
  let CSI=0;const ED=qi=>o.edit?`<span class="pedit" contenteditable="false"><button type="button" data-prep="${CSI}.${qi}" title="بدّل بسؤال آخر" aria-label="بدّل السؤال">↻</button><button type="button" data-pdel="${CSI}.${qi}" title="احذف السؤال" aria-label="احذف السؤال">✕</button></span>`:'';
  const ans=x=>A?`<span class="ans">${T(x)}</span>`:'',dots=(n=10)=>`<span class="dots">${'.'.repeat(n)}</span>`;
@@ -1515,11 +1520,11 @@ const ttl=!r.exam?`أسئلة ${esc(subj)}${sc?' — '+T(sc):''}`:`امتحان 
      const rule=String(q.answer||'').match(/\((?:القاعدة|قاعدة النمط)\s*[:：]?\s*([^)]*)\)/),rt=rule?rule[1]:dd.length&&dd.every(x=>x===dd[0])?(dd[0]>0?'نضيف '+dd[0]:'نطرح '+(-dd[0])):'';let f=0;
      h+=(sub?head('صف قاعدة النمط في الشكل الآتي، ثم أكمله:'):'')+`<div class="pi" data-l="${sub?'':L(0)}">${ED(qi)}<table class="pt"><tr>${cells.map(c=>/_{2,}/.test(c)?`<td>${A&&fill[f]?`<span class="ans">${T(fill[f++])}</span>`:''}</td>`:`<td>${T(c)}</td>`).join('')}</tr></table><p class="prule">قاعدة النمط: ${dots(40)}${A&&rt?`<span class="ans">${T(rt)}</span>`:''}</p></div>`})}
    else if(g.l==='box'){h+=head('اكتب العدد المناسب في المربع:')+'<div class="pg2">'+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q).replace(/_{2,}/,`<span class="bx">${A?`<span class="ans">${T(q.answer)}</span>`:''}</span>`).replace(/_{2,}/g,'<span class="bx"></span>')}</div>`}).join('')+'</div>'}
-   else if(g.l==='mcq'){h+=head('اختر الإجابة الصحيحة:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q)}<div class="popt">${q.options.map((op,j)=>`<span class="${A&&String(op).trim()===String(q.answer).trim()?'c':''}">${PL[j]}) ${T(op)}</span>`).join('')}</div>${A?`<span class="ans">${T(q.answer)}</span>`:''}</div>`}).join('')}
-   else if(g.l==='tf'){h+=head('ضع كلمة (صح) أو (خطأ):')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi ptf" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> <span class="tfb">(${A?`<span class="ans">${T(q.answer)}</span>`:'<span class="dots">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>'})</span> ${T(q.q)}${A&&q.explain?`<span class="why">${T(q.explain)}</span>`:''}</div>`}).join('')}
-   else if(g.l==='fill'){h+=head('املأ الفراغات:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q).replace(/_{2,}/,dots(18)+ans(q.answer)).replace(/_{2,}/g,dots(18))}</div>`}).join('')}
+   else if(g.l==='mcq'){h+=head(EN?'Choose the correct answer:':'اختر الإجابة الصحيحة:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q)}<div class="popt">${q.options.map((op,j)=>`<span class="${A&&String(op).trim()===String(q.answer).trim()?'c':''}">${PL[j]}) ${T(op)}</span>`).join('')}</div>${A?`<span class="ans">${T(q.answer)}</span>`:''}</div>`}).join('')}
+   else if(g.l==='tf'){h+=head(EN?'Write (True) or (False):':'ضع كلمة (صح) أو (خطأ):')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi ptf" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> <span class="tfb">(${A?`<span class="ans">${T(TFA(q.answer))}</span>`:'<span class="dots">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>'})</span> ${T(q.q)}${A&&q.explain?`<span class="why">${T(q.explain)}</span>`:''}</div>`}).join('')}
+   else if(g.l==='fill'){h+=head(EN?'Fill in the blanks:':'املأ الفراغات:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q).replace(/_{2,}/,dots(18)+ans(q.answer)).replace(/_{2,}/g,dots(18))}</div>`}).join('')}
    else if(g.l==='word'){h+=head('حل المسائل الآتية:')+'<div class="pwb">'+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="wb pi" data-l="${D(k+1)})">${ED(qi)}<b>${D(k+1)})</b> ${T(q.q)}<div class="psol">الحل: ${ans(q.answer)}${A&&q.explain?`<span class="why">${T(q.explain)}</span>`:''}</div></div>`}).join('')+'</div>'}
-   else{h+=head('أجب عما يأتي:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q)}<div class="pline">${dots(70)}${ans(q.answer)}${A&&q.explain?`<span class="why">${T(q.explain)}</span>`:''}</div></div>`}).join('')}
+   else{h+=head(EN?'Answer the following questions:':'أجب عما يأتي:')+g.q.map((qi,k)=>{const q=qs[qi];return `<div class="pi" data-l="${L(k)}">${ED(qi)}<span class="pl">${L(k)}</span> ${T(q.q)}<div class="pline">${dots(70)}${ans(q.answer)}${A&&q.explain?`<span class="why">${T(q.explain)}</span>`:''}</div></div>`}).join('')}
   });
   h+='</div>'});
  return h+'</div>'}
@@ -2344,6 +2349,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const TN={mcq:'اختر الإجابة الصحيحة',tf:'ضع كلمة (صح) أو (خطأ)',fill:'أكمل الفراغ',calc:'أجب عما يأتي',word:'حل المسائل الآتية'};
+const TNE={mcq:'Choose the correct answer',tf:'Write (True) or (False)',fill:'Fill in the blanks',calc:'Answer the following questions',word:'Answer the following questions'};const isEng=()=>/إنجليز|انجليز|انكليز|إنكليز|english/i.test(st.subj||'');
 const TL={mcq:'اختيار من متعدد',tf:'صح أو خطأ',fill:'أكمل الفراغ',calc:'أوجد الناتج / أجب',word:'مسائل كلامية'};
 let st={sem:'1',digits:'ar',days:[0,1,2,3,4],showA:true,arc:[]};
 try{Object.assign(st,JSON.parse(localStorage.getItem('mo3id_off_v1')||'{}'))}catch(e){}
@@ -2486,13 +2492,14 @@ const arcDel=id=>{if(IDB.db)IDB.run('archive','readwrite',x=>x.delete(id));else 
 const semName=()=>st.sem==='1'?'الفصل الدراسي الأول':'الفصل الدراسي الثاني';
 const D=s=>{s=String(s??'');return st.digits==='ar'&&!(s.indexOf('<')<0&&/[A-Za-z]{3}/.test(s))?s.replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):s};
 const RTLM=s=>String(s).replace(/\s*([+\-−×÷=<>])\s*(?=[0-9\u0660-\u0669_(]|$)/g,(m,o,off,str)=>/[0-9\u0660-\u0669_)]\s*$/.test(str.slice(0,off))?'\u200F '+o+' \u200F':m);
-const T=s=>esc(RTLM(D(s))).replace(/\{([0-9٠-٩]+)\/([0-9٠-٩]+)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+const isLat=s=>{s=String(s??'');const l=(s.match(/[A-Za-z]/g)||[]).length,a=(s.match(/[\u0621-\u064A]/g)||[]).length;return l>=3&&l>a*2};
+const T=s=>isLat(s)?'<span dir="ltr" class="ltr">'+esc(String(s??''))+'</span>':esc(RTLM(D(s))).replace(/\{([0-9٠-٩]+)\/([0-9٠-٩]+)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
 const isoOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const fmtD=d=>`${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
 const nextDay=iso=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+1);return isoOf(d)};
 function dates(start,n){const out=[],d=new Date(start+'T00:00'),ok=st.days.length?st.days:[0,1,2,3,4];if(isNaN(d))return Array(n).fill({date:'',iso:''});let g=0;while(out.length<n&&g++<4000){if(ok.includes(d.getDay())&&!dayInfo(d).hol)out.push({date:fmtD(d),iso:isoOf(d)});d.setDate(d.getDate()+1)}return out}
 const hashS=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))|0;return (h>>>0).toString(36)};
-const isMath=()=>/رياضيات/.test(st.subj||'');
+const isMath=()=>/رياضيات/.test(st.subj||'');window.mo3idIsMath=isMath;
 /* الكتاب المرفوع يبين من مادة غير المادة المختارة؟ (مثلاً كتاب قراءة والمادة رياضيات) نسأل المعلم وننقله */
 /* حذف مادة كاملة (مثلاً مادة للتجربة): كتابها وخططها وامتحاناتها وأعمدة درجاتها تروح لسلة المحذوفات */
 function delSubject(n){n=(n||'').trim();if(!n)return 0;const L=st.arc.filter(x=>['book','plan','qs','mark'].includes(x.kind)&&(x.subj||'').trim()===n);
@@ -2659,7 +2666,7 @@ function bkInfo(){const el=$('#bkInfoSt');if(!el)return;const t=st.lastBackup,gr
  if(!st.arc.length){el.textContent='';return}
  if(t==null||days>=7){el.className='hint err';el.innerHTML=(t==null?'لم تحفظ نسخة احتياطية بعد.':`آخر نسخة احتياطية قبل ${D(days)} يوم.`)+(graded?' فيها درجات الطلاب،':'')+' اضغط «تصدير الأرشيف إلى ملف» واحفظه في ذاكرة خارجية أو أرسله لنفسك.'}else{el.className='hint ok';el.textContent=`آخر نسخة احتياطية: ${days?'قبل '+D(days)+' يوم':'اليوم'}.`}}
 /* زر «تحقق من التحديث» فوق: بالتطبيق يسأل التطبيق، وبصفحة الموقع يجيب آخر نسخة ويحدّث الصفحة */
-function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#abTop').onclick=aboutTop;if(window.AndroidBridge){$("#exTop").style.display="";document.body.classList.add("hasexit");$('#exTop').onclick=()=>exitAsk()}backGuard();$('#caTop').onclick=calTop;todayBar();$('#atTop').onclick=()=>sheetOpen('📋 الحضور اليومي',c=>GRADE.attPanel(c),{full:true});document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'25/12 01:02';b.onclick=async()=>{const AB=window.AndroidBridge;
+function updTopInit(){const b=$('#updTop');if(!b)return;const bc=$('#bookCard');if(bc&&!bc.dataset.def)bc.dataset.def=curBook()?'shut':'open';foldInit();foldSums();new MutationObserver(()=>{foldInit($('#stuBox'))}).observe($('#stuBox'),{childList:true});setInterval(foldSums,3000);['change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(foldSums,60)));$('#trTop').onclick=trashTop;$('#thTop').onclick=themeTop;$('#abTop').onclick=aboutTop;if(window.AndroidBridge){$("#exTop").style.display="";document.body.classList.add("hasexit");$('#exTop').onclick=()=>exitAsk()}backGuard();$('#caTop').onclick=calTop;todayBar();$('#atTop').onclick=()=>sheetOpen('📋 الحضور اليومي',c=>GRADE.attPanel(c),{full:true});document.querySelectorAll('.bankB').forEach(b=>b.onclick=bankOpen);$('#bkTop').onclick=backupTop;renderTrash();$('#buildV').textContent='نسخة '+'25/12 14:21';b.onclick=async()=>{const AB=window.AndroidBridge;
  if(AB&&AB.checkUpdate){setSt('#updSt','أتحقق من التحديث…');try{AB.checkUpdate()}catch(e){setSt('#updSt','تعذّر التحقق، تأكد من الاتصال بالإنترنت.','err')}return}
  const t=$('#updTopSt');t.className='';t.textContent='أتحقق…';
  if(!/^https?:/.test(location.protocol)){t.textContent='هذه نسخة ملف (بدون إنترنت). تصل التحديثات إلى التطبيق وصفحة الموقع فقط.';return}
@@ -2729,7 +2736,7 @@ $('#goQs').addEventListener('click',()=>{
  const n=plan?Math.min(80,plan.n):Math.max(3,Math.min(80,+$('#qN').value||20)),exam=$('#qMode').value==='exam',WT={calc:isMath()?2.2:1,fill:isMath()?1.4:1,word:isMath()?.8:1,mcq:1,tf:1},wsum=types.reduce((a,k)=>a+WT[k],0);
  const cnts=types.map(k=>Math.max(1,Math.floor(n*WT[k]/wsum)));for(let i=0;cnts.reduce((a,b)=>a+b,0)<n;i++)cnts[i%types.length]++;
  const seen=new Set();let npat=0;
- const sections=types.map((k,si)=>{const cnt=cnts[si],qs=[],ord=sh(tops2);let g=0,ti=0;while(qs.length<cnt&&g++<cnt*30){const t=ord[ti++%ord.length];if(plan&&left[t.id]<=0){if(ord.every(z=>left[z.id]<=0))break;continue}const x=G2(t,k),sk=k==='word'&&g<cnt*20?String(x.q).replace(/[0-9٠-٩]+/g,'#'):x.q;if(seen.has(x.q)||seen.has(sk))continue;if(/^أكمل النمط/.test(x.q)&&k!=='mcq'&&k!=='tf'&&npat++>=(ord.every(t=>/نمط|أنماط|انماط/.test(t.name))?3:1))continue;seen.add(x.q);seen.add(sk);if(plan)left[t.id]--;qs.push({q:x.q,options:x.o||[],answer:x.a,explain:x.x||'',_t:t.id})}return {type:k,title:TN[k],marks:0,questions:qs}}).filter(s=>s.questions.length);
+ const sections=types.map((k,si)=>{const cnt=cnts[si],qs=[],ord=sh(tops2);let g=0,ti=0;while(qs.length<cnt&&g++<cnt*30){const t=ord[ti++%ord.length];if(plan&&left[t.id]<=0){if(ord.every(z=>left[z.id]<=0))break;continue}const x=G2(t,k),sk=k==='word'&&g<cnt*20?String(x.q).replace(/[0-9٠-٩]+/g,'#'):x.q;if(seen.has(x.q)||seen.has(sk))continue;if(/^أكمل النمط/.test(x.q)&&k!=='mcq'&&k!=='tf'&&npat++>=(ord.every(t=>/نمط|أنماط|انماط/.test(t.name))?3:1))continue;seen.add(x.q);seen.add(sk);if(plan)left[t.id]--;qs.push({q:x.q,options:x.o||[],answer:x.a,explain:x.x||'',_t:t.id})}return {type:k,title:(isEng()?TNE:TN)[k],marks:0,questions:qs}}).filter(s=>s.questions.length);
  const M=+$('#qMax').value||10;if(exam){const mk=GRADE.splitMarks(M,sections.length);sections.forEach((s,i)=>s.marks=mk[i])}
   const title=(GRADE.scopeTitle(scopeGroups(),new Set(tops.map(t=>t.id)),semName()).replace(/^أسئلة:\s*$/,'')||('أسئلة '+(st.subj||'')))+(exam?' (ورقة امتحان)':'');
  const res={id:'off-qs-'+Date.now().toString(36),kind:'qs',title,exam,maxMark:exam?M:undefined,subj:st.subj,grade:st.grade,sem:semName(),semName:semName(),sections};if(exam&&+$('#qOral').value>0)res.oral=+$('#qOral').value;
