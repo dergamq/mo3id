@@ -288,6 +288,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkUpdate() { MainActivity.this.checkUpdate(true); }
 
+        /** يجدول تنبيهات الهاتف (قائمة JSON: at بالمللي ثانية، title، body) */
+        @JavascriptInterface
+        public void setReminders(String json) { try { ReminderReceiver.schedule(MainActivity.this, json); } catch (Exception e) { } }
+
+        /** يطلب إذن الإشعارات في أندرويد ١٣ فأحدث */
+        @JavascriptInterface
+        public void askNotif() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+            });
+        }
+
         @JavascriptInterface
         public void exitApp() { runOnUiThread(() -> { try { finishAndRemoveTask(); } catch (Exception e) { finish(); } }); }
 
